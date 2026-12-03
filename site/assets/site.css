@@ -209,6 +209,51 @@ kbd {
   letter-spacing: 0;
 }
 
+/* 品牌小字的 3D 翻转 */
+.brand-tag {
+  perspective: 420px;
+  display: inline-block;
+  line-height: 14px;
+}
+
+.brand-tag-inner {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform;
+}
+
+.brand-tag-front,
+.brand-tag-back {
+  display: block;
+  backface-visibility: hidden;
+  white-space: nowrap;
+}
+
+.brand-tag-back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #f9a8d4;
+  text-shadow: 0 0 14px rgba(249, 168, 212, 0.55);
+  transform: rotateX(-90deg);
+}
+
+.brand.flipped .brand-tag-inner {
+  transform: rotateX(90deg);
+}
+
+/* 标题里的隐藏触发词 */
+.hero h1 .secret {
+  transition: color 0.25s ease, text-shadow 0.25s ease;
+}
+
+.hero h1 .secret:hover {
+  color: #f9a8d4;
+  text-shadow: 0 0 16px rgba(249, 168, 212, 0.6);
+}
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -415,6 +460,11 @@ kbd {
 .section-head h2 .hl-green {
   color: #4ade80;
   text-shadow: 0 0 22px rgba(74, 222, 128, 0.35);
+}
+
+.section-head h2 .hl-red {
+  color: #fb7185;
+  text-shadow: 0 0 22px rgba(251, 113, 133, 0.35);
 }
 
 .hero-lead {

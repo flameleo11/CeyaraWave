@@ -731,6 +731,34 @@
   }
 
   /* ------------------------------------------------------------------------
+     品牌小字彩蛋：悬停「思」或「仪」时 3D 上翻
+     ------------------------------------------------------------------------ */
+
+  function initBrandSecret() {
+    var brand = document.querySelector(".site-nav .brand");
+    var triggers = document.querySelectorAll(".hero h1 .secret");
+    if (!brand || !triggers.length) return;
+
+    function flip() {
+      brand.classList.add("flipped");
+    }
+
+    function reset() {
+      brand.classList.remove("flipped");
+    }
+
+    Array.prototype.forEach.call(triggers, function (el) {
+      el.addEventListener("mouseenter", flip);
+      el.addEventListener("mouseleave", reset);
+      el.addEventListener("click", function () {
+        brand.classList.toggle("flipped");
+      });
+    });
+
+    brand.addEventListener("mouseleave", reset);
+  }
+
+  /* ------------------------------------------------------------------------
      启动
      ------------------------------------------------------------------------ */
 
@@ -740,6 +768,7 @@
     initTocSpy();
     initHeroWave();
     initPreview();
+    initBrandSecret();
   }
 
   if (document.readyState === "loading") {
