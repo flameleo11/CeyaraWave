@@ -176,7 +176,7 @@
       <div class="section-head">
         <span class="eyebrow">Live Preview</span>
         <h2>页面里就能看到 SDK 的真实渲染</h2>
-        <p>下面两块画布由 <code>sdk/wave-sdk.js</code> 挂载，配置读取 <code>sdk/sample-config.json</code>。上方为 live，下方为 history（用合成心跳演示数据）。</p>
+        <p>下面两块画布由 <code>sdk/wave-sdk.js</code> 挂载，配置读取 <code>sdk/sample-config.json</code>。上方为 live，下方为 history，默认由一段静音播放的本地语音驱动。</p>
       </div>
 
       <div class="preview-shell">
@@ -184,6 +184,15 @@
           <span class="dot"></span>
           <span>真实渲染 · 非图片</span>
           <span class="preview-status" id="previewStatus">正在加载 SDK…</span>
+        </div>
+
+        <div class="preview-controls" id="previewControls" role="group" aria-label="波形测试音源">
+          <button type="button" class="preview-btn on" data-src="demo">演示语音</button>
+          <button type="button" class="preview-btn" data-src="idle">空闲</button>
+          <button type="button" class="preview-btn" data-src="mic">麦克风</button>
+          <button type="button" class="preview-btn" data-src="system">网页声音</button>
+          <button type="button" class="preview-btn" data-src="file">音频文件</button>
+          <input type="file" id="previewAudioInput" accept="audio/*" hidden />
         </div>
 
         <div class="preview-row">
@@ -201,7 +210,7 @@
         </div>
 
         <p class="preview-note">
-          预览使用示例配置且不采集麦克风；实际接入时通过 <code>setAudio()</code> 传入你的音源即可。
+          默认静音循环播放一段本地语音示例，页面打开即可看到真实波形；也可以切换麦克风、网页声音或本地音频文件测试。
         </p>
       </div>
     </div>

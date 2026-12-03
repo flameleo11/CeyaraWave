@@ -551,6 +551,42 @@ kbd {
   color: var(--warn);
 }
 
+.preview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -2px 0 16px;
+}
+
+.preview-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.preview-btn:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: var(--text);
+}
+
+.preview-btn.on {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #d8efff;
+}
+
+.preview-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 .preview-row + .preview-row {
   margin-top: 14px;
 }

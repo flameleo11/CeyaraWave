@@ -374,6 +374,7 @@
     var liveCanvas = document.getElementById("previewLive");
     var historyCanvas = document.getElementById("previewHistory");
     var status = document.getElementById("previewStatus");
+    var controls = document.getElementById("previewControls");
     if (!liveCanvas || !historyCanvas) return;
 
     function setStatus(text, isError) {
@@ -408,54 +409,277 @@
       return;
     }
 
+    if (!controls) return;
+
+    var audioInput = document.getElementById("previewAudioInput");
+    var buttons = Array.prototype.slice.call(controls.querySelectorAll(".preview-btn"));
+    var mode = "demo";
+    var busy = false;
+    var demoAudio = null;
+    var demoCtx = null;
+    var demoAnalyser = null;
+    var session = null;
+
+    function AudioCtor() {
+      return window.AudioContext || window.webkitAudioContext;
+    }
+
+    function setActive(next) {
+      mode = next;
+      buttons.forEach(function (btn) {
+        btn.classList.toggle("on", btn.getAttribute("data-src") === next);
+      });
+    }
+
+    function stopSession() {
+      if (live) live.setAudio(null);
+      if (history) history.setAudio(null);
+      if (!session) return;
+      if (session.element) {
+        try { session.element.pause(); } catch (err) { /* 忽略 */ }
+      }
+      if (session.objectUrl) {
+        try { URL.revokeObjectURL(session.objectUrl); } catch (err) { /* 忽略 */ }
+      }
+      if (session.sourceNode) {
+        try { session.sourceNode.disconnect(); } catch (err) { /* 忽略 */ }
+      }
+      if (session.stream) {
+        session.stream.getTracks().forEach(function (track) { track.stop(); });
+      }
+      if (session.ctx) {
+        try { session.ctx.close().catch(function () { /* 忽略 */ }); } catch (err) { /* 忽略 */ }
+      }
+      session = null;
+    }
+
+    function pauseDemo() {
+      if (demoAudio) {
+        try { demoAudio.pause(); } catch (err) { /* 忽略 */ }
+      }
+    }
+
+    function connectAnalyser(ctx, node) {
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      node.connect(analyser);
+      session = { ctx: ctx, analyser: analyser, sourceNode: node };
+      live.setAudio(analyser);
+      history.setAudio(analyser);
+    }
+
+    // 默认音源：一段本地语音，静音循环播放，只用来驱动波形
+    function startDemoVoice() {
+      stopSession();
+
+      if (!demoAudio) {
+        demoAudio = new Audio("assets/demo-voice.wav");
+        demoAudio.loop = true;
+        demoAudio.preload = "auto";
+      }
+      if (!demoCtx) {
+        var Ctor = AudioCtor();
+        demoCtx = new Ctor();
+        var source = demoCtx.createMediaElementSource(demoAudio);
+        demoAnalyser = demoCtx.createAnalyser();
+        demoAnalyser.fftSize = 2048;
+        source.connect(demoAnalyser);
+      }
+
+      // 先用 muted 满足浏览器自动播放策略，起播后再解除静音；
+      // 因为分析器不接 destination，页面依然不会出声。
+      demoAudio.muted = true;
+      demoAudio.currentTime = 0;
+      var playing = demoAudio.play();
+      var unmute = function () {
+        demoAudio.muted = false;
+      };
+      if (playing && playing.then) {
+        playing.then(function () {
+          window.setTimeout(unmute, 120);
+        }).catch(function () {
+          setStatus("点击「演示语音」开始播放", true);
+          unmute();
+        });
+      } else {
+        window.setTimeout(unmute, 120);
+      }
+      var attach = function () {
+        demoAudio.muted = false;
+        live.setAudio(demoAnalyser);
+        history.setAudio(demoAnalyser);
+        setActive("demo");
+        setStatus("演示语音 · 静音播放");
+      };
+
+      if (demoCtx.state === "running") {
+        attach();
+      } else {
+        demoCtx.resume().then(attach).catch(function () {
+          setStatus("点击或滚动页面开始演示语音");
+        });
+      }
+    }
+
+    async function activateMic() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("当前浏览器不支持 getUserMedia");
+      }
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      var ctx = new (AudioCtor())();
+      var source = ctx.createMediaStreamSource(stream);
+      connectAnalyser(ctx, source);
+      session.stream = stream; // 不接 destination，避免回授啸叫
+      if (ctx.state === "suspended") await ctx.resume();
+    }
+
+    async function activateSystemAudio() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        throw new Error("当前浏览器不支持 getDisplayMedia");
+      }
+      var display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      var audioTracks = display.getAudioTracks();
+      display.getVideoTracks().forEach(function (track) { track.stop(); });
+      if (!audioTracks.length) {
+        display.getTracks().forEach(function (track) { track.stop(); });
+        throw new Error("没有捕获到音频，请在弹窗中勾选“分享音频”");
+      }
+      var stream = new MediaStream(audioTracks);
+      var ctx = new (AudioCtor())();
+      var source = ctx.createMediaStreamSource(stream);
+      connectAnalyser(ctx, source);
+      session.stream = stream;
+      if (ctx.state === "suspended") await ctx.resume();
+    }
+
+    async function activateFile(file) {
+      if (!file) throw new Error("没有选择音频文件");
+      var url = URL.createObjectURL(file);
+      var element = new Audio(url);
+      element.loop = true;
+      var ctx = new (AudioCtor())();
+      var source = ctx.createMediaElementSource(element);
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      analyser.connect(ctx.destination); // 手动测试时可听到原声
+      session = {
+        ctx: ctx,
+        analyser: analyser,
+        sourceNode: source,
+        element: element,
+        objectUrl: url
+      };
+      live.setAudio(analyser);
+      history.setAudio(analyser);
+      await element.play();
+      if (ctx.state === "suspended") await ctx.resume();
+      return file.name;
+    }
+
+    async function switchTo(next, file) {
+      if (busy) return;
+      busy = true;
+      buttons.forEach(function (btn) { btn.disabled = true; });
+
+      try {
+        if (next === "demo") {
+          startDemoVoice();
+          return;
+        }
+
+        pauseDemo();
+        stopSession();
+
+        if (next === "idle") {
+          setActive("idle");
+          setStatus("空闲 · 装饰波形");
+        } else if (next === "mic") {
+          setStatus("正在请求麦克风权限…");
+          await activateMic();
+          setActive("mic");
+          setStatus("麦克风驱动中");
+        } else if (next === "system") {
+          setStatus("请选择要共享音频的标签页或窗口…");
+          await activateSystemAudio();
+          setActive("system");
+          setStatus("网页声音驱动中");
+        } else if (next === "file") {
+          var name = await activateFile(file);
+          setActive("file");
+          setStatus("音频文件：" + name);
+        }
+      } catch (err) {
+        stopSession();
+        pauseDemo();
+        setActive("idle");
+        setStatus("音频不可用：" + (err && err.message ? err.message : err), true);
+      } finally {
+        busy = false;
+        buttons.forEach(function (btn) { btn.disabled = false; });
+      }
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var next = btn.getAttribute("data-src");
+        if (next === "file") {
+          if (mode === "file") {
+            switchTo("idle");
+          } else if (audioInput) {
+            audioInput.click();
+          }
+          return;
+        }
+        if (next === "demo") {
+          switchTo("demo");
+          return;
+        }
+        switchTo(mode === next ? "idle" : next);
+      });
+    });
+
+    if (audioInput) {
+      audioInput.addEventListener("change", function () {
+        var file = audioInput.files && audioInput.files[0];
+        audioInput.value = "";
+        if (file) switchTo("file", file);
+      });
+    }
+
+    // 静音自动播放通常被允许；若音频上下文仍被挂起，等第一次交互后再恢复
+    var resumeOnGesture = function () {
+      if (demoCtx && demoCtx.state === "suspended") {
+        demoCtx.resume().then(function () {
+          if (mode === "demo" && demoAnalyser) {
+            demoAudio.muted = false;
+            live.setAudio(demoAnalyser);
+            history.setAudio(demoAnalyser);
+            setStatus("演示语音 · 静音播放");
+          }
+        }).catch(function () { /* 忽略 */ });
+      }
+      ["pointerdown", "wheel", "keydown", "touchstart"].forEach(function (evt) {
+        document.removeEventListener(evt, resumeOnGesture);
+      });
+    };
+    ["pointerdown", "wheel", "keydown", "touchstart"].forEach(function (evt) {
+      document.addEventListener(evt, resumeOnGesture, { passive: true });
+    });
+
     var readyList = [];
     if (live && live.ready) readyList.push(live.ready);
     if (history && history.ready) readyList.push(history.ready);
 
     Promise.all(readyList)
       .then(function () {
-        setStatus("示例配置 · 合成演示数据");
-        startHistoryDemo(history);
+        startDemoVoice();
       })
       .catch(function (err) {
-        setStatus(
-          "配置加载失败：" + (err && err.message ? err.message : err),
-          true
-        );
+        setStatus("配置加载失败：" + (err && err.message ? err.message : err), true);
       });
-  }
-
-  function startHistoryDemo(history) {
-    if (!history || typeof history.pushHistory !== "function") return;
-
-    function gauss(p, mu, sigma) {
-      return Math.exp(-((p - mu) * (p - mu)) / (2 * sigma * sigma));
-    }
-
-    function beatShape(p) {
-      return (
-        0.12 * gauss(p, 0.31, 0.02) -
-        0.09 * gauss(p, 0.442, 0.006) +
-        1.0 * gauss(p, 0.465, 0.0045) -
-        0.24 * gauss(p, 0.488, 0.007) +
-        0.2 * gauss(p, 0.62, 0.03)
-      );
-    }
-
-    var start = performance.now();
-    window.setInterval(function () {
-      var elapsed = (performance.now() - start) / 1000;
-      var phase = (elapsed % 2.6) / 2.6;
-      var value = Math.max(
-        0,
-        Math.min(1, beatShape(phase) * 0.9 + Math.random() * 0.04)
-      );
-      try {
-        history.pushHistory(value);
-      } catch (err) {
-        /* 演示数据失败不影响页面 */
-      }
-    }, 40);
   }
 
   /* ------------------------------------------------------------------------
