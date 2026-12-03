@@ -44,6 +44,31 @@
       font-weight: 700;
     }
     button:disabled { opacity: 0.55; cursor: progress; }
+    select {
+      appearance: none;
+      max-width: 230px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    select:hover { border-color: rgba(125, 211, 252, 0.5); }
+    body.dragging::after {
+      content: "松开以加载配置 JSON";
+      position: fixed;
+      inset: 12px;
+      display: grid;
+      place-items: center;
+      border: 2px dashed rgba(125, 211, 252, 0.65);
+      border-radius: 18px;
+      background: rgba(8, 15, 28, 0.72);
+      color: #cfe4ff;
+      font-size: 15px;
+      pointer-events: none;
+    }
     .status { font-size: 12.5px; color: var(--muted); min-width: 180px; text-align: right; }
     .status.err { color: #fca5a5; }
     main { display: grid; gap: 20px; }
@@ -70,6 +95,11 @@
       <p class="sub">同一份 <code>sample-config.json</code>，上为实时波形，下为历史波形。</p>
     </div>
     <div class="controls">
+      <select id="configSelect" title="加载 output/ 目录里保存的配置">
+        <option value="">sample-config.json</option>
+      </select>
+      <button type="button" id="fileBtn">选择配置 JSON…</button>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden />
       <button type="button" id="idleBtn" class="on">空闲</button>
       <button type="button" id="micBtn">麦克风</button>
       <div class="status" id="status">准备中…</div>
@@ -96,7 +126,9 @@
 
   <footer>
     运行方式：在项目目录执行本地静态服务后打开本页（例如 <code>npx serve .</code>），
-    直接双击打开时浏览器会因跨域策略拒绝读取 JSON。
+    直接双击打开时浏览器会因跨域策略拒绝读取示例 JSON。<br />
+    也可以点「选择配置 JSON…」或把编辑器导出的配置文件直接拖进页面；
+    通过本项目服务打开时，下拉框还会列出 <code>output/</code> 里保存的配置。
   </footer>
 
   <script src="../sdk/wave-sdk.js"></script>
@@ -133,6 +165,16 @@
         part: 'history',
         mode: 'idle'
       });
+
+      var configSelect = document.getElementById('configSelect');
+      var fileBtn = document.getElementById('fileBtn');
+      var fileInput = document.getElementById('fileInput');
+
+      function applyConfig(config, name) {
+        live.setConfig(config);
+        hist.setConfig(config);
+        setStatus('已加载 ' + name + (micBtn.classList.contains('on') ? ' · 麦克风' : ' · 空闲'));
+      }
 
       Promise.all([live.ready, hist.ready]).then(function () {
         if (live.lastError && live.lastError()) {
@@ -209,6 +251,74 @@
 
       micBtn.addEventListener('click', function () {
         switchMode(micBtn.classList.contains('on') ? 'idle' : 'audio');
+      });
+
+      // 列出 output/ 里保存的配置（仅通过本项目服务打开时可用）
+      fetch('/api/wave-configs')
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (!data || !data.files) return;
+          data.files.forEach(function (item) {
+            var opt = document.createElement('option');
+            opt.value = item.file;
+            opt.textContent = item.file;
+            configSelect.appendChild(opt);
+          });
+        })
+        .catch(function () { /* 静态托管时没有该接口，忽略 */ });
+
+      configSelect.addEventListener('change', async function () {
+        var file = configSelect.value;
+        if (!file) {
+          applyConfig(CONFIG_URL, 'sample-config.json');
+          return;
+        }
+        setStatus('正在加载 ' + file + ' …');
+        try {
+          var res = await fetch('/api/wave-config?file=' + encodeURIComponent(file));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          applyConfig(await res.json(), file);
+        } catch (err) {
+          setStatus('加载失败：' + (err && err.message ? err.message : err), true);
+        }
+      });
+
+      async function loadLocalFile(file) {
+        if (!file) return;
+        try {
+          var cfg = JSON.parse(await file.text());
+          configSelect.value = '';
+          applyConfig(cfg, file.name);
+        } catch (err) {
+          setStatus('配置解析失败：' + (err && err.message ? err.message : err), true);
+        }
+      }
+
+      fileBtn.addEventListener('click', function () {
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', function () {
+        loadLocalFile(fileInput.files && fileInput.files[0]);
+        fileInput.value = '';
+      });
+
+      document.addEventListener('dragover', function (e) {
+        if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) {
+          e.preventDefault();
+          document.body.classList.add('dragging');
+        }
+      });
+
+      document.addEventListener('dragleave', function (e) {
+        if (!e.relatedTarget) document.body.classList.remove('dragging');
+      });
+
+      document.addEventListener('drop', function (e) {
+        if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        document.body.classList.remove('dragging');
+        loadLocalFile(e.dataTransfer.files[0]);
       });
 
       window.addEventListener('beforeunload', function () {

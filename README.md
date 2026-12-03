@@ -72,6 +72,7 @@ WaveSDK.defaults;               // { live, history }
 1. 在编辑器里调好参数；
 2. 点击「保存」写入 `output/wave-config-YYYYMMDD-HHmmss.json`，或点击「复制」拿到 JSON；
 3. 把文件放到项目里（例如 `wave-config.json`），挂载时通过 `config` 传入即可。
+4. 想先在本地验证：`npm start` 后打开 `http://localhost:4322/examples/sdk-demo.html`，可下拉选择已保存的配置、选择本地 JSON，或直接把导出的文件拖进页面。
 
 ```json
 {
