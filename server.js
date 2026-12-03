@@ -26,7 +26,8 @@ function respondJson(res, code, payload) {
 }
 
 function serveStatic(res, pathname) {
-  const rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname);
+  let rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
   const filePath = path.join(ROOT, rel);
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403);

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wave SDK 演示</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --line: rgba(148, 163, 184, 0.22);
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #7dd3fc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      padding: 28px clamp(16px, 5vw, 56px) 40px;
+      background: radial-gradient(1200px 600px at 12% -10%, #16233b 0%, #0a1220 52%, #060a12 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 650; letter-spacing: 0.02em; }
+    .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 18px;
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    button:hover { background: rgba(125, 211, 252, 0.14); border-color: rgba(125, 211, 252, 0.5); }
+    button.on {
+      background: linear-gradient(135deg, #7dd3fc, #6366f1);
+      border-color: transparent;
+      color: #08101f;
+      font-weight: 700;
+    }
+    button:disabled { opacity: 0.55; cursor: progress; }
+    .status { font-size: 12.5px; color: var(--muted); min-width: 180px; text-align: right; }
+    .status.err { color: #fca5a5; }
+    main { display: grid; gap: 20px; }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(10, 18, 32, 0.55);
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0.04em; }
+    .panel-head span { font-size: 12px; color: var(--muted); }
+    .canvas-wrap { height: 190px; }
+    .canvas-wrap.history { height: 165px; }
+    footer { margin-top: 22px; font-size: 12px; line-height: 1.8; color: var(--muted); }
+    code { padding: 1px 6px; border-radius: 6px; background: rgba(148, 163, 184, 0.14); color: #cfe4ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Wave SDK 演示</h1>
+      <p class="sub">同一份 <code>sample-config.json</code>，上为实时波形，下为历史波形。</p>
+    </div>
+    <div class="controls">
+      <button type="button" id="idleBtn" class="on">空闲</button>
+      <button type="button" id="micBtn">麦克风</button>
+      <div class="status" id="status">准备中…</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>实时 · LIVE</h2>
+        <span>part: 'live'</span>
+      </div>
+      <div class="canvas-wrap" id="liveWrap"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>历史 · HISTORY</h2>
+        <span>part: 'history'</span>
+      </div>
+      <div class="canvas-wrap history" id="histWrap"></div>
+    </section>
+  </main>
+
+  <footer>
+    运行方式：在项目目录执行本地静态服务后打开本页（例如 <code>npx serve .</code>），
+    直接双击打开时浏览器会因跨域策略拒绝读取 JSON。
+  </footer>
+
+  <script src="../sdk/wave-sdk.js"></script>
+  <script>
+    (function () {
+      var CONFIG_URL = '../sdk/sample-config.json';
+      var idleBtn = document.getElementById('idleBtn');
+      var micBtn = document.getElementById('micBtn');
+      var statusEl = document.getElementById('status');
+
+      var stream = null;
+      var audioCtx = null;
+      var sourceNode = null;
+      var analyser = null;
+      var busy = false;
+
+      function setStatus(text, isError) {
+        statusEl.textContent = text;
+        statusEl.classList.toggle('err', Boolean(isError));
+      }
+
+      function setButtons(activeMode) {
+        idleBtn.classList.toggle('on', activeMode === 'idle');
+        micBtn.classList.toggle('on', activeMode === 'audio');
+      }
+
+      var live = WaveSDK.mount('#liveWrap', {
+        config: CONFIG_URL,
+        part: 'live',
+        mode: 'idle'
+      });
+      var hist = WaveSDK.mount('#histWrap', {
+        config: CONFIG_URL,
+        part: 'history',
+        mode: 'idle'
+      });
+
+      Promise.all([live.ready, hist.ready]).then(function () {
+        if (live.lastError && live.lastError()) {
+          setStatus('配置加载失败：请通过本地服务打开', true);
+          return;
+        }
+        setStatus('已加载 sample-config.json · 空闲');
+      });
+
+      async function startMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('当前浏览器不支持 getUserMedia');
+        }
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        sourceNode = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        sourceNode.connect(analyser); // 不接 destination，避免麦克风回授啸叫
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        live.setAudio(analyser);
+        hist.setAudio(analyser);
+      }
+
+      function stopMic() {
+        live.setAudio(null);
+        hist.setAudio(null);
+        if (sourceNode) {
+          try { sourceNode.disconnect(); } catch (e) { /* 忽略 */ }
+          sourceNode = null;
+        }
+        if (stream) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          stream = null;
+        }
+        if (audioCtx) {
+          audioCtx.close().catch(function () { /* 忽略 */ });
+          audioCtx = null;
+        }
+        analyser = null;
+      }
+
+      async function switchMode(nextMode) {
+        if (busy) return;
+        busy = true;
+        idleBtn.disabled = true;
+        micBtn.disabled = true;
+        try {
+          if (nextMode === 'audio') {
+            setStatus('正在请求麦克风权限…');
+            await startMic();
+            setButtons('audio');
+            setStatus('麦克风驱动中');
+          } else {
+            stopMic();
+            setButtons('idle');
+            setStatus('空闲模式');
+          }
+        } catch (err) {
+          stopMic();
+          setButtons('idle');
+          setStatus('麦克风不可用：' + (err && err.message ? err.message : err), true);
+        } finally {
+          busy = false;
+          idleBtn.disabled = false;
+          micBtn.disabled = false;
+        }
+      }
+
+      idleBtn.addEventListener('click', function () {
+        switchMode('idle');
+      });
+
+      micBtn.addEventListener('click', function () {
+        switchMode(micBtn.classList.contains('on') ? 'idle' : 'audio');
+      });
+
+      window.addEventListener('beforeunload', function () {
+        stopMic();
+        live.destroy();
+        hist.destroy();
+      });
+    }());
+  </script>
+</body>
+</html>

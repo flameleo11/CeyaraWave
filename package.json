@@ -4,6 +4,7 @@
   "private": true,
   "description": "唤醒语音波形调试编辑器：实时频谱波形 + 历史滚动波形，可调参并保存 JSON 配置",
   "main": "server.js",
+  "homepage": "https://flameleo11.github.io/wave-editor/site/",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"

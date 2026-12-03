@@ -1,0 +1,35 @@
+# robots.txt · Wake Wave
+# https://flameleo11.github.io/wave-editor/site/
+
+User-agent: *
+Allow: /
+
+# 明确允许以下 AI / 搜索抓取工具
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+Sitemap: https://flameleo11.github.io/wave-editor/site/sitemap.xml

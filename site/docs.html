@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接入文档 · Wake Wave 波形编辑器与 WaveSDK</title>
+<meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、live 与 history 用法、麦克风/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
+<meta name="keywords" content="WaveSDK 文档, 波形接入, WebAudio 频谱, canvas 波形, live history, 音频可视化教程, waveform SDK">
+<meta name="author" content="flameleo11">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#070b14">
+<link rel="canonical" href="https://flameleo11.github.io/wave-editor/site/docs.html">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Wake Wave">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="接入文档 · Wake Wave 波形编辑器与 WaveSDK">
+<meta property="og:description" content="从编辑器导出配置，到用 WaveSDK 接入网页：完整步骤、API、字段表与常见问题。">
+<meta property="og:url" content="https://flameleo11.github.io/wave-editor/site/docs.html">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="接入文档 · Wake Wave / WaveSDK">
+<meta name="twitter:description" content="配置导出、SDK 接入、四种音频模式、完整 API 与配置字段表。">
+
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Wake Wave / WaveSDK 接入文档",
+      "url": "https://flameleo11.github.io/wave-editor/site/docs.html",
+      "inLanguage": "zh-CN",
+      "author": { "@type": "Person", "name": "flameleo11" },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Wake Wave 波形编辑器",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Wake Wave 波形编辑器",
+      "url": "https://flameleo11.github.io/wave-editor/site/",
+      "description": "唤醒语音波形调试编辑器：实时频谱柱状波形与历史滚动波形，支持参数调节并导出 JSON 配置。",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "zh-CN",
+      "author": { "@type": "Person", "name": "flameleo11" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "wave-editor",
+      "description": "唤醒语音波形编辑器与零依赖 WaveSDK。",
+      "programmingLanguage": "JavaScript",
+      "runtimePlatform": "Browser",
+      "codeRepository": [
+        "https://github.com/flameleo11/wave-editor",
+        "https://gitee.com/flameleo11/wave-editor"
+      ],
+      "sameAs": [
+        "https://github.com/flameleo11/wave-editor",
+        "https://gitee.com/flameleo11/wave-editor"
+      ],
+      "author": { "@type": "Person", "name": "flameleo11" }
+    },
+    {
+      "@type": "Person",
+      "name": "flameleo11",
+      "url": "https://github.com/flameleo11"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="doc-topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">W</span>
+      Wake Wave
+      <small>文档</small>
+    </a>
+    <nav class="nav-links" aria-label="导航">
+      <a href="index.html">主页</a>
+      <a href="../index.html">编辑器</a>
+      <a href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <div class="search" id="searchBox">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="docSearch" type="search" autocomplete="off" spellcheck="false"
+             placeholder="搜索文档：麦克风、config、CORS…" aria-label="搜索文档">
+      <kbd class="search-kbd">/</kbd>
+      <button class="search-clear" id="docSearchClear" type="button" title="清除搜索" aria-label="清除搜索">×</button>
+    </div>
+  </div>
+</header>
+
+<div class="doc-layout">
+  <aside class="doc-toc" aria-label="文档目录">
+    <div class="toc-title">目录</div>
+    <a href="#env">环境要求</a>
+    <a class="toc-sub" href="#env-browser">浏览器与设备</a>
+    <a class="toc-sub" href="#env-server">本地服务与 HTTPS</a>
+    <a href="#export">从编辑器导出配置</a>
+    <a class="toc-sub" href="#export-steps">导出步骤</a>
+    <a class="toc-sub" href="#export-json">配置文件结构</a>
+    <a href="#copy">复制 SDK 与配置</a>
+    <a class="toc-sub" href="#copy-layout">目录建议</a>
+    <a class="toc-sub" href="#copy-include">引入顺序</a>
+    <a href="#minimal">最小可运行示例</a>
+    <a href="#examples">live / history 示例</a>
+    <a class="toc-sub" href="#example-live">实时波形 live</a>
+    <a class="toc-sub" href="#example-history">历史波形 history</a>
+    <a href="#audio">四种音频模式</a>
+    <a class="toc-sub" href="#audio-idle">空闲 idle</a>
+    <a class="toc-sub" href="#audio-mic">麦克风</a>
+    <a class="toc-sub" href="#audio-element">audio 元素</a>
+    <a class="toc-sub" href="#audio-analyser">已有 AnalyserNode</a>
+    <a href="#api">完整 API 参考</a>
+    <a class="toc-sub" href="#api-mount">mount 与 options</a>
+    <a class="toc-sub" href="#api-instance">实例成员</a>
+    <a class="toc-sub" href="#api-defaults">WaveSDK.defaults</a>
+    <a href="#config">配置字段表</a>
+    <a class="toc-sub" href="#config-live">live 字段</a>
+    <a class="toc-sub" href="#config-history">history 字段</a>
+    <a href="#faq">常见问题</a>
+    <a href="#version">版本与兼容性</a>
+  </aside>
+
+  <main class="doc-main" id="docContent">
+
+    <div class="doc-intro">
+      <h1>WaveSDK 接入文档</h1>
+      <p>
+        这份文档面向第一次接入的同学：从编辑器导出配置开始，把 <code>wave-sdk.js</code> 与配置放进你的项目，
+        再按场景选择音源。所有示例都可以直接复制运行。
+      </p>
+      <div class="intro-meta">
+        <span class="chip">零依赖 UMD</span>
+        <span class="chip">浏览器全局 WaveSDK</span>
+        <span class="chip">配置驱动</span>
+        <span class="chip">更新于 2026-12</span>
+      </div>
+    </div>
+
+    <p class="search-summary" id="searchSummary"></p>
+    <div class="search-empty" id="searchEmpty">没有找到匹配章节。可以试试「麦克风」「config」「CORS」「尺寸」等关键词。</div>
+
+    <!-- 环境要求 -->
+    <section class="doc-block" data-level="2" id="env">
+      <h2>环境要求</h2>
+      <p>WaveSDK 是单文件浏览器脚本，不需要构建工具、包管理器或后端服务。只要能运行 Canvas 2D 的现代浏览器即可。</p>
+      <div class="doc-subblocks">
+        <div class="doc-block" data-level="3" id="env-browser">
+          <h3>浏览器与设备</h3>
+          <ul>
+            <li>Chrome / Edge 90+、Firefox 90+、Safari 15+ 等支持 Canvas 2D 的浏览器。</li>
+            <li>桌面与移动端均可；高分屏建议保留默认的 <code>pixelRatioCap: 2</code>，避免像素比过高影响性能。</li>
+            <li>实时频谱依赖 Web Audio API；只做 <code>history</code> 展示时不需要音频权限。</li>
+            <li>不支持 IE。没有 Canvas 2D 能力时 SDK 无法绘制。</li>
+          </ul>
+        </div>
+        <div class="doc-block" data-level="3" id="env-server">
+          <h3>本地服务与 HTTPS</h3>
+          <ul>
+            <li>配置通过 URL 加载时会发起 <code>fetch</code>，请使用 HTTP(S) 静态服务，不要直接双击 <code>file://</code> 打开。</li>
+            <li>麦克风属于安全上下文能力：<code>localhost</code> 可以直接使用，线上域名必须启用 HTTPS。</li>
+            <li>仓库自带编辑器服务：在项目根目录执行 <code>npm start</code>，默认地址为 <code>http://localhost:4322/</code>。</li>
+            <li>如果只使用配置对象（不传 URL），页面仍然需要能正常执行脚本；离线场景也可直接内联配置。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 导出配置 -->
+    <section class="doc-block" data-level="2" id="export">
+      <h2>从编辑器导出配置</h2>
+      <p>SDK 的显示效果完全由配置决定，所以第一步是在编辑器里把波形调到满意，然后导出 JSON。</p>
+      <div class="doc-subblocks">
+        <div class="doc-block" data-level="3" id="export-steps">
+          <h3>导出步骤</h3>
+          <ol>
+            <li>打开编辑器 <a href="../index.html">index.html</a>（或访问 <code>http://localhost:4322/</code>）。</li>
+            <li>在右侧「波形参数」面板调整实时波形与历史波形；所有改动会即时反映到画布。</li>
+            <li>点击「保存」会把配置写入 <code>output/wave-config-YYYYMMDD-HHmmss.json</code>；点击「复制」则直接得到 JSON 文本。</li>
+            <li>把这份 JSON 放到你的项目里，例如 <code>wave-config.json</code>，或者把内容作为对象直接传给 SDK。</li>
+          </ol>
+          <div class="note">
+            <b>提示：</b>编辑器里的「重置」使用 <code>default-config.json</code> 作为基线；如果只是想快速开始，也可以直接使用 <code>sdk/sample-config.json</code>。
+          </div>
+        </div>
+        <div class="doc-block" data-level="3" id="export-json">
+          <h3>配置文件结构</h3>
+          <p>导出的文件固定包含三个顶层字段：</p>
+          <pre><code>{
+  "live":    { "barCount": 64, "colorTop": "#7dd3fc", "...": "..." },
+  "history": { "type": "ecg", "speed": 180, "...": "..." },
+  "savedAt": "2026-12-04T00:00:00.000Z"
+}</code></pre>
+          <p>
+            <code>live</code> 与 <code>history</code> 分别对应实时波形和历史波形；<code>savedAt</code> 只是保存时间，便于追溯，SDK 不依赖它。
+            字段缺失时会回落到 SDK 内置默认值。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 复制 SDK -->
+    <section class="doc-block" data-level="2" id="copy">
+      <h2>复制 SDK 与配置到另一个项目</h2>
+      <p>SDK 没有打包步骤，复制文件即可。推荐保持下面的相对目录结构，路径最不容易出错。</p>
+      <div class="doc-subblocks">
+        <div class="doc-block" data-level="3" id="copy-layout">
+          <h3>目录建议</h3>
+          <pre><code>your-project/
+├─ index.html
+├─ wave-config.json        # 编辑器导出的配置（或 sdk/sample-config.json）
+└─ sdk/
+   └─ wave-sdk.js          # 从本仓库 sdk/ 复制</code></pre>
+          <p>从本仓库根目录复制 <code>sdk/wave-sdk.js</code> 与 <code>sdk/sample-config.json</code> 即可，无需 <code>npm install</code>。</p>
+        </div>
+        <div class="doc-block" data-level="3" id="copy-include">
+          <h3>引入顺序</h3>
+          <p>先加载 SDK，再执行挂载脚本；挂载时目标容器必须已经在 DOM 中，并且有可见尺寸。</p>
+          <pre><code>&lt;canvas id="wave" style="width:100%;height:180px"&gt;&lt;/canvas&gt;
+&lt;script src="./sdk/wave-sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const inst = WaveSDK.mount('#wave', { config: './wave-config.json' });
+&lt;/script&gt;</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 最小示例 -->
+    <section class="doc-block" data-level="2" id="minimal">
+      <h2>最小可运行示例</h2>
+      <p>把下面的内容保存为 <code>index.html</code>，与 <code>sdk/</code>、<code>wave-config.json</code> 放在同一目录，启动静态服务即可看到实时波形。</p>
+      <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;WaveSDK 最小示例&lt;/title&gt;
+  &lt;style&gt;
+    body { margin: 0; background: #070b14; }
+    #wave { display: block; width: 100%; height: 180px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;canvas id="wave"&gt;&lt;/canvas&gt;
+
+  &lt;script src="./sdk/wave-sdk.js"&gt;&lt;/script&gt;
+  &lt;script&gt;
+    const inst = WaveSDK.mount('#wave', {
+      config: './wave-config.json',
+      part: 'live'
+    });
+
+    inst.ready.then(function () {
+      console.log('波形已就绪');
+    });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      <div class="note">
+        <b>没有配置也能跑：</b>省略 <code>config</code> 时会使用 SDK 内置默认值；需要先看效果时可以先不传配置。
+      </div>
+    </section>
+
+    <!-- 分场景示例 -->
+    <section class="doc-block" data-level="2" id="examples">
+      <h2>live / history 分别示例</h2>
+      <p>一个实例只负责一种波形，通过 <code>part</code> 指定。想要上下两块波形，就挂载两个实例，并让它们共用同一份配置。</p>
+      <div class="doc-subblocks">
+        <div class="doc-block" data-level="3" id="example-live">
+          <h3>实时波形 live</h3>
+          <p>适合做播放页、对话状态条的主视觉。下面的例子从麦克风取音：</p>
+          <pre><code>const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+const live = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  mode: 'audio',
+  audio: stream
+});
+
+await live.ready;
+
+// 结束时释放麦克风并恢复空闲波形
+// stream.getTracks().forEach(track =&gt; track.stop());
+// live.setAudio(null);</code></pre>
+        </div>
+        <div class="doc-block" data-level="3" id="example-history">
+          <h3>历史波形 history</h3>
+          <p>历史波形不自己取音频，而是由你按时间推入 0~1 的包络值，适合回放电平、音量或任意监控指标。</p>
+          <pre><code>const hist = WaveSDK.mount('#hist', {
+  config: './wave-config.json',
+  part: 'history'
+});
+
+await hist.ready;
+
+// 每 40~80ms 推入一个值，形成连续滚动
+const timer = setInterval(function () {
+  hist.pushHistory(Math.random()); // 取值 0~1
+}, 60);
+
+// 页面卸载或组件销毁时
+// clearInterval(timer);
+// hist.destroy();</code></pre>
+          <div class="note">
+            <b>说明：</b><code>pushHistory()</code> 只对 <code>part: 'history'</code> 的实例有效，请传入 0~1 的数值。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 音频模式 -->
+    <section class="doc-block" data-level="2" id="audio">
+      <h2>四种音频模式</h2>
+      <p>通过 <code>mode</code> 与 <code>audio</code> 组合，可以覆盖大多数接入情况。切换音源使用 <code>setAudio()</code>，传 <code>null</code> 回到空闲。</p>
+      <div class="doc-subblocks">
+
+        <div class="doc-block" data-level="3" id="audio-idle">
+          <h3>1. 空闲 idle</h3>
+          <p>没有真实音源时使用。波形按配置里的空闲幅度做装饰性运动，不采集任何声音。</p>
+          <pre><code>const inst = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  mode: 'idle',
+  audio: null
+});</code></pre>
+          <p>从播放状态停止时，调用 <code>inst.setAudio(null)</code> 即可恢复空闲。</p>
+        </div>
+
+        <div class="doc-block" data-level="3" id="audio-mic">
+          <h3>2. 麦克风</h3>
+          <p>把 <code>getUserMedia</code> 得到的 <code>MediaStream</code> 直接传给 <code>audio</code>。<code>mode</code> 需要设为 <code>audio</code>。</p>
+          <pre><code>async function mountMic(canvas) {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true }
+  });
+
+  const inst = WaveSDK.mount(canvas, {
+    config: './wave-config.json',
+    part: 'live',
+    mode: 'audio',
+    audio: stream
+  });
+
+  await inst.ready;
+  return { inst, stream };
+}
+
+// 停止：先停轨道，再切回空闲
+// stream.getTracks().forEach(t =&gt; t.stop());
+// inst.setAudio(null);</code></pre>
+          <div class="note warn">
+            <b>权限：</b>麦克风只能在 HTTPS 或 <code>localhost</code> 下使用；用户拒绝授权时 <code>getUserMedia</code> 会抛出异常，请自行捕获并降级为 idle。
+          </div>
+        </div>
+
+        <div class="doc-block" data-level="3" id="audio-element">
+          <h3>3. audio 元素</h3>
+          <p>已有 <code>&lt;audio&gt;</code> 或 <code>new Audio()</code> 时，直接把元素传给 SDK。播放仍由你控制。</p>
+          <pre><code>const audioEl = new Audio('./voice.mp3');
+audioEl.loop = true;
+audioEl.crossOrigin = 'anonymous'; // 跨域音频需要，且对方需允许 CORS
+
+const inst = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  mode: 'audio',
+  audio: audioEl
+});
+
+await inst.ready;
+
+// 必须在用户手势（点击等）中触发播放
+button.addEventListener('click', function () {
+  audioEl.play();
+});</code></pre>
+          <div class="note">
+            <b>限制：</b>同一个媒体元素通常只能接入一次 Web Audio 分析链。如果页面里已有其他地方在分析它，请改用下一种方式共享 <code>AnalyserNode</code>。
+          </div>
+        </div>
+
+        <div class="doc-block" data-level="3" id="audio-analyser">
+          <h3>4. 已有 AnalyserNode</h3>
+          <p>项目里已经搭好音频图时，直接把现成的 <code>AnalyserNode</code> 传进去，避免重复创建上下文。</p>
+          <pre><code>const audioCtx = new AudioContext();
+const analyser = audioCtx.createAnalyser();
+analyser.fftSize = 2048;
+
+// 你的音源（例如 MediaElementAudioSourceNode）接到 analyser
+source.connect(analyser);
+analyser.connect(audioCtx.destination);
+
+const inst = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  mode: 'audio',
+  audio: analyser
+});</code></pre>
+          <p>
+            选项里也接受 <code>AudioContext</code> 类型；如果已经有 <code>AnalyserNode</code>，优先直接传入它。
+          </p>
+          <div class="note warn">
+            <b>自动播放：</b>大多数浏览器要求 <code>AudioContext</code> 在用户手势后 <code>resume()</code>，否则频谱会停在一条直线上。
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- API -->
+    <section class="doc-block" data-level="2" id="api">
+      <h2>完整 API 参考</h2>
+      <p>对外 API 只有 5 个实例成员和 1 个全局对象，全部同步创建、异步就绪。</p>
+      <div class="doc-subblocks">
+
+        <div class="doc-block" data-level="3" id="api-mount">
+          <h3>WaveSDK.mount(target, options)</h3>
+          <p>在目标容器上创建实例并返回实例对象。<code>target</code> 可以是 CSS 选择器字符串或 DOM 元素。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>选项</th><th>类型</th><th>默认值</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>config</code></td><td>string | object</td><td>—</td><td>字符串按 URL 加载 JSON；也可直接传配置对象。支持完整 <code>{ live, history }</code> 结构。</td></tr>
+                <tr><td><code>part</code></td><td><code>'live'</code> | <code>'history'</code></td><td><code>'live'</code></td><td>该实例负责的波形分组。</td></tr>
+                <tr><td><code>mode</code></td><td><code>'idle'</code> | <code>'audio'</code></td><td><code>'idle'</code></td><td><code>idle</code> 为装饰波形；<code>audio</code> 使用传入的音源。</td></tr>
+                <tr><td><code>audio</code></td><td>MediaStream | HTMLMediaElement | AnalyserNode | AudioContext</td><td><code>null</code></td><td>音源对象；为 <code>null</code> 时等同空闲。</td></tr>
+                <tr><td><code>autoResize</code></td><td>boolean</td><td><code>true</code></td><td>容器尺寸变化时自动重算画布。</td></tr>
+                <tr><td><code>pixelRatioCap</code></td><td>number</td><td><code>2</code></td><td>设备像素比上限，兼顾清晰度与性能。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code>const inst = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  mode: 'idle',
+  autoResize: true,
+  pixelRatioCap: 2
+});</code></pre>
+        </div>
+
+        <div class="doc-block" data-level="3" id="api-instance">
+          <h3>实例成员</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>成员</th><th>类型</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>inst.ready</code></td><td>Promise</td><td>配置（含远程加载）与首帧准备完成。建议先 <code>await</code> 再操作。</td></tr>
+                <tr><td><code>inst.setConfig(configOrUrl)</code></td><td>方法</td><td>替换配置，参数为 JSON 对象或 URL。</td></tr>
+                <tr><td><code>inst.setAudio(source)</code></td><td>方法</td><td>设置或更换音源，接受与 <code>audio</code> 选项相同的类型；传 <code>null</code> 恢复 idle。</td></tr>
+                <tr><td><code>inst.pushHistory(value)</code></td><td>方法</td><td>仅 <code>part: 'history'</code> 使用，写入 0~1 的包络值，驱动历史滚动。</td></tr>
+                <tr><td><code>inst.destroy()</code></td><td>方法</td><td>销毁实例：停止动画、移除尺寸监听并清理画布。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre><code>// 运行中切换配置
+await inst.setConfig('./wave-config-dark.json');
+
+// 运行中切换音源
+inst.setAudio(micStream);
+inst.setAudio(null);      // 回到空闲
+
+// 历史实例写入数据
+hist.pushHistory(0.42);
+
+// 销毁
+inst.destroy();</code></pre>
+        </div>
+
+        <div class="doc-block" data-level="3" id="api-defaults">
+          <h3>WaveSDK.defaults</h3>
+          <p>只读的默认参数集合，结构为 <code>{ live, history }</code>，与编辑器默认值一致。可用于补全自定义配置或调试。</p>
+          <pre><code>console.log(WaveSDK.defaults.live.barCount);     // 64
+console.log(WaveSDK.defaults.history.type);      // "ecg"
+
+const config = {
+  live: Object.assign({}, WaveSDK.defaults.live, {
+    barCount: 32,
+    colorTop: '#7dd3fc',
+    colorBottom: '#6366f1'
+  }),
+  history: WaveSDK.defaults.history
+};</code></pre>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 配置字段 -->
+    <section class="doc-block" data-level="2" id="config">
+      <h2>配置字段表</h2>
+      <p>
+        下表按编辑器右侧面板的分组整理。字段全部可省略，省略时使用 SDK 内置默认值；
+        颜色使用 <code>#rrggbb</code> 十六进制字符串。
+      </p>
+      <div class="doc-subblocks">
+
+        <div class="doc-block" data-level="3" id="config-live">
+          <h3>live（实时波形）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>字段</th><th>默认值</th><th>作用</th></tr>
+              </thead>
+              <tbody>
+                <tr class="table-group"><td colspan="3">结构</td></tr>
+                <tr><td><code>barCount</code></td><td><code>64</code></td><td>柱子数量，越多越细密。</td></tr>
+                <tr><td><code>barWidth</code></td><td><code>0.62</code></td><td>柱宽占每个格子宽度的比例（0.2~1）。</td></tr>
+                <tr><td><code>radius</code></td><td><code>6</code></td><td>柱顶圆角半径（px）。</td></tr>
+                <tr><td><code>minHeight</code></td><td><code>3</code></td><td>静音时的最小柱高（px），避免整排消失。</td></tr>
+                <tr><td><code>padding</code></td><td><code>24</code></td><td>画布左右留白（px）。</td></tr>
+                <tr><td><code>padZero</code></td><td><code>true</code></td><td>显示整屏 0 电平线（零线）。</td></tr>
+                <tr><td><code>padZeroFade</code></td><td><code>true</code></td><td>零线左右两端渐隐。</td></tr>
+
+                <tr class="table-group"><td colspan="3">声音响应</td></tr>
+                <tr><td><code>gain</code></td><td><code>1.8</code></td><td>灵敏度增益，越大柱子越高。</td></tr>
+                <tr><td><code>attack</code></td><td><code>0.55</code></td><td>起振速度，越大响应越快。</td></tr>
+                <tr><td><code>release</code></td><td><code>0.18</code></td><td>回落速度，越大衰减越快。</td></tr>
+                <tr><td><code>peakHold</code></td><td><code>0.45</code></td><td>峰值帽停留时间（秒）。</td></tr>
+                <tr><td><code>peakFall</code></td><td><code>1.6</code></td><td>峰值帽下落速度。</td></tr>
+                <tr><td><code>idle</code></td><td><code>0.12</code></td><td>空闲呼吸幅度，仅在 idle 模式生效。</td></tr>
+
+                <tr class="table-group"><td colspan="3">频段映射</td></tr>
+                <tr><td><code>freqFrom</code></td><td><code>90</code></td><td>起始频率（Hz）。</td></tr>
+                <tr><td><code>freqTo</code></td><td><code>8000</code></td><td>结束频率（Hz）。</td></tr>
+                <tr><td><code>logFreq</code></td><td><code>true</code></td><td>按对数分布频率，低频更易辨认。</td></tr>
+                <tr><td><code>useMax</code></td><td><code>true</code></td><td>每个频段取最大值，否则取平均。</td></tr>
+
+                <tr class="table-group"><td colspan="3">外观</td></tr>
+                <tr><td><code>colorTop</code></td><td><code>#7dd3fc</code></td><td>柱子渐变主色。</td></tr>
+                <tr><td><code>colorBottom</code></td><td><code>#6366f1</code></td><td>柱子渐变次色。</td></tr>
+                <tr><td><code>gradDir</code></td><td><code>"both"</code></td><td>渐变方向：<code>vertical</code> / <code>horizontal</code> / <code>both</code>。</td></tr>
+                <tr><td><code>glow</code></td><td><code>10</code></td><td>发光强度（0~30）。</td></tr>
+                <tr><td><code>bgAlpha</code></td><td><code>0.55</code></td><td>背景透明度。</td></tr>
+                <tr><td><code>peaks</code></td><td><code>true</code></td><td>显示峰值帽。</td></tr>
+                <tr><td><code>reflection</code></td><td><code>true</code></td><td>显示柱子倒影。</td></tr>
+                <tr><td><code>reflectionRatio</code></td><td><code>0.55</code></td><td>倒影高度比例。</td></tr>
+                <tr><td><code>reflectionSkew</code></td><td><code>0</code></td><td>倒影倾斜角度（-30~30）。</td></tr>
+                <tr><td><code>reflectionAlpha</code></td><td><code>0.3</code></td><td>倒影透明度。</td></tr>
+                <tr><td><code>reflectionFade</code></td><td><code>0.7</code></td><td>倒影纵向渐隐强度。</td></tr>
+                <tr><td><code>mirror</code></td><td><code>true</code></td><td>以中线为轴上下对称。</td></tr>
+                <tr><td><code>grid</code></td><td><code>true</code></td><td>显示背景网格。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="doc-block" data-level="3" id="config-history">
+          <h3>history（历史波形）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>字段</th><th>默认值</th><th>作用</th></tr>
+              </thead>
+              <tbody>
+                <tr class="table-group"><td colspan="3">类型</td></tr>
+                <tr><td><code>type</code></td><td><code>"ecg"</code></td><td>波形样式：<code>ecg</code> / <code>wave</code> / <code>bars</code> / <code>area</code> / <code>mirror</code> / <code>dots</code> / <code>line</code>。另有保留值 <code>classic</code>，仅用于兼容旧配置。</td></tr>
+
+                <tr class="table-group"><td colspan="3">基础</td></tr>
+                <tr><td><code>barCount</code></td><td><code>48</code></td><td>柱状类型的柱子数量。</td></tr>
+                <tr><td><code>speed</code></td><td><code>180</code></td><td>滚动速度（px/s），同时驱动空闲单波。</td></tr>
+                <tr><td><code>gain</code></td><td><code>2.4</code></td><td>历史幅度增益。</td></tr>
+                <tr><td><code>smooth</code></td><td><code>0.35</code></td><td>包络平滑程度。</td></tr>
+                <tr><td><code>zoom</code></td><td><code>0.9</code></td><td>纵向缩放。</td></tr>
+                <tr><td><code>color</code></td><td><code>#4ade80</code></td><td>历史波形颜色。</td></tr>
+                <tr><td><code>grid</code></td><td><code>true</code></td><td>显示方格背景。</td></tr>
+                <tr><td><code>marks</code></td><td><code>true</code></td><td>显示峰值标记。</td></tr>
+                <tr><td><code>glow</code></td><td><code>true</code></td><td>显示发光。</td></tr>
+
+                <tr class="table-group"><td colspan="3">心电图</td></tr>
+                <tr><td><code>lineWidth</code></td><td><code>1.5</code></td><td>线宽（px），用于 ecg / line / area。</td></tr>
+                <tr><td><code>leftPad</code></td><td><code>0</code></td><td>左侧留白（画布宽度百分比，仅 ecg）。</td></tr>
+                <tr><td><code>rightPad</code></td><td><code>0</code></td><td>右侧留白（画布宽度百分比，仅 ecg）。</td></tr>
+                <tr><td><code>idleBeat</code></td><td><code>true</code></td><td>空闲心跳（ecg + idle 时生效）。</td></tr>
+
+                <tr class="table-group"><td colspan="3">零线</td></tr>
+                <tr><td><code>padZero</code></td><td><code>true</code></td><td>显示整屏 0 电平线。</td></tr>
+                <tr><td><code>padZeroFade</code></td><td><code>true</code></td><td>零线左右两端渐隐。</td></tr>
+
+                <tr class="table-group"><td colspan="3">柱状</td></tr>
+                <tr><td><code>barMode</code></td><td><code>"px"</code></td><td>柱宽模式：<code>px</code>（固定宽 + 间距）或 <code>ratio</code>（占格子比例）。</td></tr>
+                <tr><td><code>barWidth</code></td><td><code>2</code></td><td>柱宽（px，<code>barMode: "px"</code>）。</td></tr>
+                <tr><td><code>barGap</code></td><td><code>2</code></td><td>柱间距（px，<code>barMode: "px"</code>）。</td></tr>
+                <tr><td><code>barRatio</code></td><td><code>0.55</code></td><td>柱宽占比（<code>barMode: "ratio"</code>）。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <b>关于 savedAt：</b>顶层 <code>savedAt</code> 记录保存时间（ISO 字符串），仅供追溯，不影响渲染。
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="doc-block" data-level="2" id="faq">
+      <h2>常见问题</h2>
+      <p>接入时最容易遇到的几类问题，按现象整理。</p>
+      <div class="doc-subblocks">
+
+        <div class="doc-block" data-level="3" id="faq-cors">
+          <h3>fetch 失败 / CORS 报错</h3>
+          <ul>
+            <li><b>现象：</b>控制台提示 <code>Failed to fetch</code> 或 CORS 错误，<code>inst.ready</code> 进入 reject。</li>
+            <li><b>原因：</b><code>config</code> 传字符串时，SDK 会像浏览器一样 <code>fetch</code> 这个地址；跨域且对方未允许时会被拦截。</li>
+            <li><b>处理：</b>把配置放到同源目录；或让配置服务器返回 <code>Access-Control-Allow-Origin</code>；或者把 JSON 直接作为对象传给 <code>config</code>。</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" data-level="3" id="faq-file">
+          <h3>双击用 file:// 打开没反应</h3>
+          <ul>
+            <li><b>现象：</b>页面能打开，但配置加载失败、麦克风不可用。</li>
+            <li><b>原因：</b>浏览器对 <code>file://</code> 限制 <code>fetch</code> 与安全上下文能力。</li>
+            <li><b>处理：</b>用任意静态服务器打开，例如项目内的 <code>npm start</code>（http://localhost:4322/），或 <code>npx serve</code>。</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" data-level="3" id="faq-size">
+          <h3>容器尺寸为 0 / 画布不显示</h3>
+          <ul>
+            <li>画布尺寸取自目标容器，容器没有宽高（如 <code>display: none</code>、父级高度为 0）时无法绘制。</li>
+            <li>给容器或 canvas 明确 CSS 尺寸，例如 <code>width: 100%; height: 180px;</code>。</li>
+            <li>在标签页隐藏时初始化，恢复可见后仍为 0 尺寸的，切换显示后再调用一次 <code>setConfig()</code> 或重新 <code>mount</code>。</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" data-level="3" id="faq-autoplay">
+          <h3>音频自动播放被拦截</h3>
+          <ul>
+            <li><code>AudioContext</code> 初始为 <code>suspended</code>，需要在点击等用户手势里 <code>resume()</code>。</li>
+            <li><code>&lt;audio&gt;</code> 元素的 <code>play()</code> 同样建议放在按钮回调中，并处理返回的 Promise rejection。</li>
+            <li>没有用户手势时，可以先用 <code>mode: 'idle'</code> 展示装饰波形，交互后再切换音源。</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" data-level="3" id="faq-flatline">
+          <h3>只显示一条横线 / 波形不动</h3>
+          <ul>
+            <li>当前是 <code>mode: 'idle'</code> 或 <code>audio</code> 为 <code>null</code>，属于正常空闲状态。</li>
+            <li><code>gain</code> 过低、<code>freqFrom</code> / <code>freqTo</code> 区间不合适，声音没有落在分析频段内。</li>
+            <li><code>history</code> 实例需要持续调用 <code>pushHistory(0~1)</code>，否则基线不会变化。</li>
+            <li><code>AudioContext</code> 仍处于 suspended，或传入的 <code>AnalyserNode</code> 前方没有连接任何音源。</li>
+            <li>配置字段拼写错误会被忽略并回落到默认值，可对照字段表检查。</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" data-level="3" id="faq-multi">
+          <h3>多个实例与销毁</h3>
+          <ul>
+            <li>每个 <code>mount()</code> 都是独立实例，互不影响；一个实例只渲染 <code>live</code> 或 <code>history</code> 其中一种。</li>
+            <li>页面切换或组件卸载时调用 <code>destroy()</code>，避免动画与尺寸监听残留。</li>
+            <li>同一个媒体元素只能接入一条 Web Audio 分析链，多实例请共享一个 <code>AnalyserNode</code>。</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 版本 -->
+    <section class="doc-block" data-level="2" id="version">
+      <h2>版本与兼容性</h2>
+      <ul>
+        <li><b>当前版本：</b>编辑器 1.0.0，SDK 随仓库同步发布（UMD，全局 <code>WaveSDK</code>）。</li>
+        <li><b>浏览器：</b>Chrome / Edge 90+、Firefox 90+、Safari 15+；需要 Canvas 2D，音频功能需要 Web Audio API。</li>
+        <li><b>移动端：</b>iOS Safari 与 Android Chrome 可正常渲染；音频播放同样受用户手势与静音开关限制。</li>
+        <li><b>构建方式：</b>无构建、无模块系统要求；传统 <code>&lt;script&gt;</code> 引入即可，也可作为普通静态资源部署到任意 CDN。</li>
+        <li><b>配置兼容：</b>新增字段都有默认值，旧配置可直接使用；未知字段会被忽略。</li>
+        <li><b>不支持：</b>IE 及不支持 Canvas 2D 的环境；Node.js 端（SDK 面向浏览器）。</li>
+      </ul>
+      <div class="note">
+        <b>获取更新：</b>从仓库 <a href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub</a> 或
+        <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a> 重新复制 <code>sdk/wave-sdk.js</code> 即可；
+        字段变化会同步更新本页字段表。
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="index.html"><span class="brand-mark">W</span> Wake Wave</a>
+      <p>唤醒语音波形编辑器与 WaveSDK。参数可调、配置可存、离线可用。</p>
+    </div>
+    <nav class="footer-links" aria-label="页脚导航">
+      <a href="index.html">主页</a>
+      <a href="../index.html">编辑器</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>
+    </nav>
+    <div class="footer-meta">
+      <div>作者 <b>flameleo11</b></div>
+      <div>更新于 <b>2026-12</b></div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/docs.js"></script>
+</body>
+</html>

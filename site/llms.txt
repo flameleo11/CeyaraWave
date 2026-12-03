@@ -1,0 +1,95 @@
+# Wake Wave · 唤醒语音波形编辑器与 WaveSDK
+
+> Wake Wave 是一个可离线运行的浏览器波形工具：编辑器中实时调节「实时频谱」与「历史滚动」两种波形，
+> 导出 `{ live, history, savedAt }` JSON 配置，再用零依赖的 WaveSDK 接入任意网页。
+
+## 项目信息
+
+- 名称：Wake Wave 波形编辑器（wave-editor）
+- 作者：flameleo11
+- 主页：https://flameleo11.github.io/wave-editor/site/
+- 文档：https://flameleo11.github.io/wave-editor/site/docs.html
+- 仓库：https://github.com/flameleo11/wave-editor
+- 镜像：https://gitee.com/flameleo11/wave-editor
+- 更新：2026-12
+- 技术：单文件 HTML + Canvas 2D + Web Audio；SDK 为 UMD，零依赖，浏览器全局 `WaveSDK`
+- 许可：仓库未声明开源许可证，默认保留所有权利，复用前请先联系作者
+
+## 文件
+
+- [编辑器](https://flameleo11.github.io/wave-editor/index.html)：调参、预览、保存/复制 JSON 配置
+- [接入文档](https://flameleo11.github.io/wave-editor/site/docs.html)：环境、示例、API、字段表、FAQ
+- [主页](https://flameleo11.github.io/wave-editor/site/)：特性、实时预览、快速接入
+- [SDK](https://flameleo11.github.io/wave-editor/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
+- [示例配置](https://flameleo11.github.io/wave-editor/sdk/sample-config.json)：`sdk/sample-config.json`
+- [SDK 演示页](https://flameleo11.github.io/wave-editor/examples/sdk-demo.html)：`examples/sdk-demo.html`
+- [llms.txt](https://flameleo11.github.io/wave-editor/site/llms.txt)
+- [humans.txt](https://flameleo11.github.io/wave-editor/site/humans.txt)
+
+## API 速查
+
+```js
+const inst = WaveSDK.mount(target, {
+  config: './wave-config.json', // 字符串 URL 或配置对象
+  part: 'live',                 // 'live' | 'history'，默认 'live'
+  mode: 'idle',                 // 'idle' | 'audio'
+  audio: null,                  // MediaStream | HTMLMediaElement | AnalyserNode | AudioContext
+  autoResize: true,
+  pixelRatioCap: 2
+});
+
+inst.ready;                     // Promise
+inst.setConfig(configOrUrl);
+inst.setAudio(source);          // null 恢复 idle
+inst.pushHistory(value);        // history 专用，0~1
+inst.destroy();
+WaveSDK.defaults;               // { live, history }
+```
+
+## 配置结构
+
+```json
+{
+  "live": {
+    "barCount": 64,
+    "barWidth": 0.62,
+    "gain": 1.8,
+    "freqFrom": 90,
+    "freqTo": 8000,
+    "colorTop": "#7dd3fc",
+    "colorBottom": "#6366f1",
+    "reflection": true
+  },
+  "history": {
+    "type": "ecg",
+    "barCount": 48,
+    "speed": 180,
+    "gain": 2.4,
+    "color": "#4ade80"
+  },
+  "savedAt": "2026-12-04T00:00:00.000Z"
+}
+```
+
+- `live`：实时频谱柱状波形（结构、声音响应、频段映射、外观）
+- `history`：历史滚动波形（类型、速度、增益、心电图、柱状参数）
+- `savedAt`：保存时间，仅用于追溯，不参与渲染
+- 省略的字段使用 SDK 内置默认值；完整字段表见文档的「配置字段表」章节
+
+## 最小接入
+
+```html
+<script src="./sdk/wave-sdk.js"></script>
+<canvas id="wave" style="width:100%;height:180px"></canvas>
+<script>WaveSDK.mount('#wave', { config: './wave-config.json' });</script>
+```
+
+## 本地运行
+
+```bash
+cd tools/wave-editor
+npm start
+# 打开 http://localhost:4322/
+```
+
+无第三方依赖，无需 `npm install`。麦克风需要 `localhost` 或 HTTPS。

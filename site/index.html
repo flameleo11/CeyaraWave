@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake Wave · 唤醒语音波形编辑器与 WaveSDK</title>
+<meta name="description" content="Wake Wave 是一个可离线运行的唤醒语音波形编辑器：实时频谱柱状波形 + 历史滚动波形，参数可调、配置可导出，并提供零依赖 WaveSDK 供任意网页接入。">
+<meta name="keywords" content="波形编辑器, 音频可视化, Canvas 波形, WebAudio, 频谱, SDK, 唤醒动效, waveform, audio visualizer">
+<meta name="author" content="flameleo11">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#070b14">
+<link rel="canonical" href="https://flameleo11.github.io/wave-editor/site/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wake Wave">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Wake Wave · 唤醒语音波形编辑器与 WaveSDK">
+<meta property="og:description" content="实时频谱 + 历史滚动波形，可调参并导出 JSON 配置；零依赖 WaveSDK 三行代码接入任意网页。">
+<meta property="og:url" content="https://flameleo11.github.io/wave-editor/site/">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Wake Wave · 唤醒语音波形编辑器与 WaveSDK">
+<meta name="twitter:description" content="实时频谱 + 历史滚动波形，可调参并导出 JSON 配置；零依赖 WaveSDK 三行代码接入。">
+
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Wake Wave 波形编辑器",
+      "url": "https://flameleo11.github.io/wave-editor/site/",
+      "description": "唤醒语音波形调试编辑器：实时频谱柱状波形与历史滚动波形，支持参数调节并导出 JSON 配置。",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "zh-CN",
+      "author": {
+        "@type": "Person",
+        "name": "flameleo11"
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "wave-editor",
+      "description": "唤醒语音波形编辑器与零依赖 WaveSDK。",
+      "programmingLanguage": "JavaScript",
+      "runtimePlatform": "Browser",
+      "codeRepository": [
+        "https://github.com/flameleo11/wave-editor",
+        "https://gitee.com/flameleo11/wave-editor"
+      ],
+      "sameAs": [
+        "https://github.com/flameleo11/wave-editor",
+        "https://gitee.com/flameleo11/wave-editor"
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "flameleo11"
+      }
+    },
+    {
+      "@type": "Person",
+      "name": "flameleo11",
+      "url": "https://github.com/flameleo11"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">W</span>
+      Wake Wave
+      <small>波形编辑器</small>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#features">特性</a>
+      <a href="#preview">预览</a>
+      <a href="#start">快速接入</a>
+      <a href="docs.html">文档</a>
+      <a href="../index.html">编辑器</a>
+      <a class="nav-cta" href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="hero-badge"><span class="dot"></span>Canvas 2D · 零依赖 · 可离线</span>
+        <h1>把唤醒语音的<br><span class="grad">波形动效</span>调到刚刚好</h1>
+        <p class="hero-lead">
+          Wake Wave 是一个可离线运行的波形调试工具：上方实时显示音源频谱，下方回放最近的包络历史。
+          所有参数即时生效，满意后导出 JSON 配置，用 WaveSDK 接入到任意网页。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../index.html">打开编辑器</a>
+          <a class="btn btn-ghost" href="docs.html">查看接入文档</a>
+        </div>
+        <div class="hero-meta">
+          <span class="chip">实时频谱 · live</span>
+          <span class="chip">历史滚动 · history</span>
+          <span class="chip">JSON 配置</span>
+          <span class="chip">UMD 全局 WaveSDK</span>
+        </div>
+      </div>
+
+      <div class="hero-figure" aria-hidden="true">
+        <div class="figure-bar">
+          <i></i><i></i><i></i>
+          <span>wave-config.json</span>
+        </div>
+        <canvas class="hero-wave" id="heroWave"></canvas>
+        <div class="figure-foot">
+          <span>live · 64 bars</span>
+          <span><b>config driven</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 特性 -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Features</span>
+        <h2>为「唤醒后的那一小段反馈」准备的波形工具</h2>
+        <p>从调参到上线只有一步：把编辑器里调好的配置交给 SDK。</p>
+      </div>
+
+      <div class="card-grid">
+        <article class="card">
+          <div class="card-icon">〜</div>
+          <h3>实时 + 历史双波形</h3>
+          <p>上方是逐帧平滑的频谱柱状波形，下方是按像素列滚动的历史包络，两者使用同一个音源。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">◧</div>
+          <h3>所见即所得调参</h3>
+          <p>柱数、灵敏度、起振回落、频段映射、倒影、发光、历史速度与样式，右侧面板全部可调。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">{ }</div>
+          <h3>配置即数据</h3>
+          <p>导出的 <code>{ live, history, savedAt }</code> JSON 就是最终产物，可直接放进任意项目。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">0</div>
+          <h3>零依赖 SDK</h3>
+          <p>单个 UMD 文件，浏览器全局 <code>WaveSDK</code>，无需构建工具，也不依赖任何第三方库。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⇔</div>
+          <h3>自适应与高清屏</h3>
+          <p>容器尺寸变化自动重算画布，按设备像素比缩放（默认上限 2 倍），小屏大屏都清晰。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⌂</div>
+          <h3>可离线打开</h3>
+          <p>编辑器与文档均为静态文件，本地起一个静态服务即可使用，不依赖 CDN 或后端接口。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 实时预览 -->
+  <section class="section" id="preview">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Live Preview</span>
+        <h2>页面里就能看到 SDK 的真实渲染</h2>
+        <p>下面两块画布由 <code>sdk/wave-sdk.js</code> 挂载，配置读取 <code>sdk/sample-config.json</code>。上方为 live，下方为 history（用合成心跳演示数据）。</p>
+      </div>
+
+      <div class="preview-shell">
+        <div class="preview-head">
+          <span class="dot"></span>
+          <span>真实渲染 · 非图片</span>
+          <span class="preview-status" id="previewStatus">正在加载 SDK…</span>
+        </div>
+
+        <div class="preview-row">
+          <div class="preview-label"><b>实时波形</b><code>part: "live"</code></div>
+          <div class="wave-box wave-box--live">
+            <canvas id="previewLive"></canvas>
+          </div>
+        </div>
+
+        <div class="preview-row">
+          <div class="preview-label"><b>历史波形</b><code>part: "history"</code></div>
+          <div class="wave-box wave-box--history">
+            <canvas id="previewHistory"></canvas>
+          </div>
+        </div>
+
+        <p class="preview-note">
+          预览使用示例配置且不采集麦克风；实际接入时通过 <code>setAudio()</code> 传入你的音源即可。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 快速接入 -->
+  <section class="section" id="start">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Quick Start</span>
+        <h2>三行代码完成接入</h2>
+        <p>复制 SDK 到项目里，把 <code>wave-config.json</code> 换成编辑器导出的配置即可。</p>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head"><b>index.html</b><span>最小可用</span></div>
+        <pre><code>&lt;script src="./sdk/wave-sdk.js"&gt;&lt;/script&gt;
+&lt;canvas id="wave" style="width:100%;height:180px"&gt;&lt;/canvas&gt;
+&lt;script&gt;WaveSDK.mount('#wave', { config: './wave-config.json' });&lt;/script&gt;</code></pre>
+      </div>
+
+      <p class="preview-note">
+        需要麦克风或播放音频时，传入 <code>audio</code> 并设置 <code>mode: 'audio'</code>；
+        完整说明与分场景示例见 <a href="docs.html">接入文档</a>。
+      </p>
+    </div>
+  </section>
+
+  <!-- 接入场景 -->
+  <section class="section" id="scenes">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Scenarios</span>
+        <h2>适合这些通用接入场景</h2>
+        <p>凡是需要「让声音被看见」的界面，都可以复用同一套波形与配置。</p>
+      </div>
+
+      <div class="scene-grid">
+        <article class="scene">
+          <h3><span>01</span>语音助手</h3>
+          <p>聆听、思考、播报时用不同波形状态反馈，让对话节奏更可感知。</p>
+        </article>
+        <article class="scene">
+          <h3><span>02</span>音乐播放器</h3>
+          <p>实时频谱搭配历史包络，做播放页的律动背景或迷你可视化条。</p>
+        </article>
+        <article class="scene">
+          <h3><span>03</span>设备唤醒</h3>
+          <p>唤醒成功后的短促动效，用配置控制柱数、颜色与衰减速度。</p>
+        </article>
+        <article class="scene">
+          <h3><span>04</span>数据监控</h3>
+          <p>把任意 0~1 的指标通过 <code>pushHistory()</code> 变成滚动历史曲线。</p>
+        </article>
+      </div>
+
+      <div class="users">
+        <b>谁在使用：</b>这里预留给接入方。如果你在自己的项目里用了 Wake Wave，欢迎在
+        <a href="https://github.com/flameleo11/wave-editor/issues" target="_blank" rel="noopener">Issues</a>
+        留下项目名与链接，我们会补充到这个位置。
+      </div>
+    </div>
+  </section>
+
+  <!-- 下载 / 入口 -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Get Started</span>
+        <h2>下载与文档</h2>
+        <p>直接下载文件，或从仓库获取完整源码与示例。</p>
+      </div>
+
+      <div class="download-grid">
+        <a class="download-card" href="../sdk/wave-sdk.js" download>
+          <span class="dl-tag">SDK</span>
+          <strong>wave-sdk.js</strong>
+          <span>零依赖 UMD 构建，浏览器全局 WaveSDK。</span>
+          <span class="dl-path">sdk/wave-sdk.js</span>
+        </a>
+        <a class="download-card" href="../sdk/sample-config.json" download>
+          <span class="dl-tag">CONFIG</span>
+          <strong>sample-config.json</strong>
+          <span>示例配置，可直接作为接入起点。</span>
+          <span class="dl-path">sdk/sample-config.json</span>
+        </a>
+        <a class="download-card" href="docs.html">
+          <span class="dl-tag">DOCS</span>
+          <strong>接入文档</strong>
+          <span>环境要求、分场景示例、完整 API 与字段表。</span>
+          <span class="dl-path">site/docs.html</span>
+        </a>
+      </div>
+
+      <p class="preview-note">
+        源码仓库：
+        <a href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>
+        ｜ 本地运行编辑器：<code>npm start</code>（默认 http://localhost:4322/）
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="index.html"><span class="brand-mark">W</span> Wake Wave</a>
+      <p>唤醒语音波形编辑器与 WaveSDK。参数可调、配置可存、离线可用。</p>
+    </div>
+    <nav class="footer-links" aria-label="页脚导航">
+      <a href="../index.html">编辑器</a>
+      <a href="docs.html">接入文档</a>
+      <a href="../sdk/wave-sdk.js">SDK</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>
+    </nav>
+    <div class="footer-meta">
+      <div>作者 <b>flameleo11</b></div>
+      <div>更新于 <b>2026-12</b></div>
+    </div>
+  </div>
+</footer>
+
+<script src="../sdk/wave-sdk.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>
