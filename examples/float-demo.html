@@ -4,6 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>WaveSDK · 悬浮 / 透明 / 拖拽演示</title>
+<script>
+  // 尽早应用上次选择的主题，避免闪烁
+  try {
+    if (localStorage.getItem('ww-theme') === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  } catch (e) {}
+</script>
 <style>
   :root {
     --accent: #38bdf8;
@@ -12,6 +20,57 @@
     --line: rgba(148, 163, 184, 0.22);
     --text: #e2e8f0;
     --muted: #94a3b8;
+  }
+  /* 浅色主题：方便对比透明 / 悬浮效果 */
+  html[data-theme="light"] {
+    --accent: #0284c7;
+    --accent-2: #4f46e5;
+    --panel: rgba(255, 255, 255, 0.9);
+    --line: rgba(15, 23, 42, 0.16);
+    --text: #0d1a2b;
+    --muted: #5f7089;
+  }
+  html[data-theme="light"] body {
+    background:
+      radial-gradient(900px 600px at 12% 8%, rgba(2, 132, 199, 0.12), transparent 60%),
+      radial-gradient(800px 600px at 88% 20%, rgba(79, 70, 229, 0.1), transparent 60%),
+      radial-gradient(700px 500px at 50% 100%, rgba(34, 197, 94, 0.08), transparent 60%),
+      #f4f8fd;
+  }
+  html[data-theme="light"] .stage::before {
+    background-image:
+      linear-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  }
+  html[data-theme="light"] .kicker {
+    border-color: rgba(2, 132, 199, 0.3);
+    background: rgba(2, 132, 199, 0.07);
+  }
+  html[data-theme="light"] .home {
+    background: rgba(15, 23, 42, 0.04);
+    border-color: rgba(15, 23, 42, 0.2);
+  }
+  html[data-theme="light"] .panel {
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
+  html[data-theme="light"] .ctrl {
+    border-top-color: rgba(15, 23, 42, 0.08);
+  }
+  html[data-theme="light"] .btn-row button {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.16);
+  }
+  html[data-theme="light"] .btn-row button:hover {
+    border-color: rgba(2, 132, 199, 0.55);
+  }
+  html[data-theme="light"] .status {
+    background: rgba(2, 132, 199, 0.07);
+    border-color: rgba(2, 132, 199, 0.22);
+    color: #075985;
+  }
+  html[data-theme="light"] code {
+    background: rgba(15, 23, 42, 0.07);
+    color: #0f172a;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -104,10 +163,37 @@
     backdrop-filter: blur(14px);
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
   .panel h2 {
     margin: 0 0 4px;
     font-size: 14px;
     letter-spacing: 0.04em;
+  }
+  .theme-toggle {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(148, 163, 184, 0.1);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease;
+  }
+  .theme-toggle:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: var(--accent);
   }
   .panel .sub {
     margin: 0 0 12px;
@@ -197,7 +283,12 @@
 </div>
 
 <div class="panel">
-  <h2>悬浮控制</h2>
+  <div class="panel-head">
+    <h2>悬浮控制</h2>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色 / 浅色主题" title="切换深色 / 浅色">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+  </div>
   <p class="sub">拖拽只在「悬浮」开启时生效；「锁定」优先于拖拽。</p>
 
   <label class="ctrl">
@@ -234,6 +325,33 @@
 
 <script src="../sdk/wave-sdk.js"></script>
 <script>
+  // 深色 / 浅色主题切换（与站点共用 ww-theme 记录）
+  (function initTheme() {
+    var btn = document.getElementById('themeToggle');
+    var icon = btn ? btn.querySelector('.theme-icon') : null;
+
+    function isLight() {
+      return document.documentElement.getAttribute('data-theme') === 'light';
+    }
+    function paint() {
+      if (icon) icon.textContent = isLight() ? '☀' : '☾';
+    }
+
+    paint();
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var next = isLight() ? 'dark' : 'light';
+      if (next === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      try { localStorage.setItem('ww-theme', next); } catch (e) {}
+      paint();
+      document.dispatchEvent(new CustomEvent('ww:themechange'));
+    });
+  })();
+
   var INIT = {
     floating: true,
     draggable: true,
