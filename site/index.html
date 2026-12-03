@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wake Wave · 唤醒语音波形编辑器与 WaveSDK</title>
-<meta name="description" content="Wake Wave 是一个可离线运行的唤醒语音波形编辑器：实时频谱柱状波形 + 历史滚动波形，参数可调、配置可导出，并提供零依赖 WaveSDK 供任意网页接入。">
-<meta name="keywords" content="波形编辑器, 音频可视化, Canvas 波形, WebAudio, 频谱, SDK, 唤醒动效, waveform, audio visualizer">
+<title>Wake Wave｜语音、音乐波形可视化调试工具</title>
+<meta name="description" content="Wake Wave 是一个可离线运行的语音、音乐波形可视化调试工具：实时频谱 + 历史滚动波形，调出心仪的波形效果后导出 JSON 配置，用 WaveSDK 接入网页，实现悬浮、拖拽式展示。">
+<meta name="keywords" content="波形编辑器, 语音波形, 音乐可视化, 音频可视化, Canvas 波形, WebAudio, 频谱, 悬浮波形, 可拖拽组件, SDK, waveform, audio visualizer">
 <meta name="author" content="flameleo11">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#070b14">
@@ -14,13 +14,13 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wake Wave">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="Wake Wave · 唤醒语音波形编辑器与 WaveSDK">
-<meta property="og:description" content="实时频谱 + 历史滚动波形，可调参并导出 JSON 配置；零依赖 WaveSDK 三行代码接入任意网页。">
+<meta property="og:title" content="Wake Wave｜语音、音乐波形可视化调试工具">
+<meta property="og:description" content="实时频谱 + 历史滚动波形，调出心仪的语音 / 音乐波形并导出配置；零依赖 WaveSDK 接入网页，实现悬浮、拖拽式展示。">
 <meta property="og:url" content="https://flameleo11.github.io/wave-editor/site/">
 
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Wake Wave · 唤醒语音波形编辑器与 WaveSDK">
-<meta name="twitter:description" content="实时频谱 + 历史滚动波形，可调参并导出 JSON 配置；零依赖 WaveSDK 三行代码接入。">
+<meta name="twitter:title" content="Wake Wave｜语音、音乐波形可视化调试工具">
+<meta name="twitter:description" content="实时频谱 + 历史滚动波形，调出心仪的波形并导出配置；零依赖 WaveSDK 快速接入网页。">
 
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
@@ -29,9 +29,9 @@
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Wake Wave 波形编辑器",
+      "name": "Wake Wave 波形调试工具",
       "url": "https://flameleo11.github.io/wave-editor/site/",
-      "description": "唤醒语音波形调试编辑器：实时频谱柱状波形与历史滚动波形，支持参数调节并导出 JSON 配置。",
+      "description": "语音、音乐波形可视化调试工具：实时频谱与历史滚动波形，支持参数调节并导出 JSON 配置，通过 WaveSDK 接入网页实现悬浮、拖拽式展示。",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any",
       "inLanguage": "zh-CN",
@@ -43,7 +43,7 @@
     {
       "@type": "SoftwareSourceCode",
       "name": "wave-editor",
-      "description": "唤醒语音波形编辑器与零依赖 WaveSDK。",
+      "description": "语音、音乐波形可视化调试工具与零依赖 WaveSDK。",
       "programmingLanguage": "JavaScript",
       "runtimePlatform": "Browser",
       "codeRepository": [
@@ -75,7 +75,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark">W</span>
       Wake Wave
-      <small>波形编辑器</small>
+      <small>波形调试工具</small>
     </a>
     <nav class="nav-links" aria-label="主导航">
       <a href="#features">特性</a>
@@ -95,10 +95,11 @@
     <div class="wrap hero-grid">
       <div>
         <span class="hero-badge"><span class="dot"></span>Canvas 2D · 零依赖 · 可离线</span>
-        <h1>把唤醒语音的<br><span class="grad">波形动效</span>调到刚刚好</h1>
+        <h1>把<span class="hl">心仪</span>的语音 / 音乐<br><span class="grad">波形效果</span>调到刚刚好</h1>
         <p class="hero-lead">
-          Wake Wave 是一个可离线运行的波形调试工具：上方实时显示音源频谱，下方回放最近的包络历史。
-          所有参数即时生效，满意后导出 JSON 配置，用 WaveSDK 接入到任意网页。
+          专为语音、音乐波形展示打造：实时查看频谱、滚动回放波形历史，轻松调出
+          心仪的语音 / 音乐波形效果，支持离线调试。
+          参数所见即所得，调好直接导出配置，通过 WaveSDK 快速接入网页，实现悬浮、拖拽式波形展示。
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="../index.html">打开编辑器</a>
@@ -119,7 +120,7 @@
         </div>
         <canvas class="hero-wave" id="heroWave"></canvas>
         <div class="figure-foot">
-          <span>live · 64 bars</span>
+          <span>live · 实时频谱</span>
           <span><b>config driven</b></span>
         </div>
       </div>
@@ -131,7 +132,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Features</span>
-        <h2>为「唤醒后的那一小段反馈」准备的波形工具</h2>
+        <h2>把喜欢的语音、音乐波形调出来</h2>
         <p>从调参到上线只有一步：把编辑器里调好的配置交给 SDK。</p>
       </div>
 
@@ -241,20 +242,20 @@
 
       <div class="scene-grid">
         <article class="scene">
-          <h3><span>01</span>语音助手</h3>
-          <p>聆听、思考、播报时用不同波形状态反馈，让对话节奏更可感知。</p>
+          <h3><span>01</span>语音模式</h3>
+          <p>桌面端或网页里的语音状态反馈，用实时频谱让「正在聆听」和「正在播报」更直观。</p>
         </article>
         <article class="scene">
-          <h3><span>02</span>音乐播放器</h3>
-          <p>实时频谱搭配历史包络，做播放页的律动背景或迷你可视化条。</p>
+          <h3><span>02</span>音乐可视化</h3>
+          <p>播放页、桌面歌词旁的律动频谱，或用历史包络做一条持续滚动的声纹。</p>
         </article>
         <article class="scene">
-          <h3><span>03</span>设备唤醒</h3>
-          <p>唤醒成功后的短促动效，用配置控制柱数、颜色与衰减速度。</p>
+          <h3><span>03</span>悬浮 / 透明挂件</h3>
+          <p>把单波形嵌进透明窗口、悬浮球或桌面小挂件，无边框、无多余按钮。</p>
         </article>
         <article class="scene">
-          <h3><span>04</span>数据监控</h3>
-          <p>把任意 0~1 的指标通过 <code>pushHistory()</code> 变成滚动历史曲线。</p>
+          <h3><span>04</span>拖拽式组件</h3>
+          <p>放进任意可拖拽面板、卡片或弹窗，尺寸变化自动适配，随组件一起移动。</p>
         </article>
       </div>
 
@@ -323,7 +324,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <a class="brand" href="index.html"><span class="brand-mark">W</span> Wake Wave</a>
-      <p>唤醒语音波形编辑器与 WaveSDK。参数可调、配置可存、离线可用。</p>
+      <p>语音、音乐波形可视化调试工具与 WaveSDK。调出心仪的波形，配置可存、离线可用。</p>
     </div>
     <nav class="footer-links" aria-label="页脚导航">
       <a href="../index.html">编辑器</a>

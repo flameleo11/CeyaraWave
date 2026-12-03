@@ -380,6 +380,11 @@ kbd {
   color: transparent;
 }
 
+.hero h1 .hl {
+  color: var(--accent);
+  text-shadow: 0 0 26px rgba(56, 189, 248, 0.45);
+}
+
 .hero-lead {
   max-width: 560px;
   color: var(--text-dim);
