@@ -3,10 +3,10 @@
 一个可离线运行的浏览器波形调试工具：上方实时显示音源的频谱柱状波形，下方以滚动方式回放最近的包络历史。
 右侧面板可实时调参，满意后导出 JSON 配置，再用零依赖的 **WaveSDK** 接入任意网页。
 
-[主页](https://flameleo11.github.io/wave-editor/site/) ·
-[接入文档](https://flameleo11.github.io/wave-editor/site/docs.html) ·
-[在线编辑器](https://flameleo11.github.io/wave-editor/index.html) ·
-[GitHub](https://github.com/flameleo11/wave-editor) ·
+[主页](https://flameleo11.github.io/CeyaraWave/site/) ·
+[接入文档](https://flameleo11.github.io/CeyaraWave/site/docs.html) ·
+[在线编辑器](https://flameleo11.github.io/CeyaraWave/index.html) ·
+[GitHub](https://github.com/flameleo11/CeyaraWave) ·
 [Gitee](https://gitee.com/flameleo11/wave-editor)
 
 > 许可：**Apache-2.0**（可商用、可闭源集成）｜ 定制开发、专属技术支持：**flameleo11@163.com**
@@ -97,7 +97,7 @@ WaveSDK.defaults;               // { live, history }
 }
 ```
 
-字段完整说明见[接入文档 · 配置字段表](https://flameleo11.github.io/wave-editor/site/docs.html#config)。
+字段完整说明见[接入文档 · 配置字段表](https://flameleo11.github.io/CeyaraWave/site/docs.html#config)。
 
 ## 目录结构
 
@@ -127,8 +127,8 @@ wave-editor/                    # 仓库根目录
 
 ## 文档与主页
 
-- 站点主页：<https://flameleo11.github.io/wave-editor/site/>
-- 接入文档：<https://flameleo11.github.io/wave-editor/site/docs.html>
+- 站点主页：<https://flameleo11.github.io/CeyaraWave/site/>
+- 接入文档：<https://flameleo11.github.io/CeyaraWave/site/docs.html>
 - 文档支持本地搜索：输入中文或英文关键字即可筛选章节，<kbd>/</kbd> 聚焦搜索框。
 
 ## 作者与许可

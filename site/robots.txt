@@ -1,5 +1,5 @@
 # robots.txt · Wake Wave
-# https://flameleo11.github.io/wave-editor/site/
+# https://flameleo11.github.io/CeyaraWave/site/
 
 User-agent: *
 Allow: /
@@ -32,4 +32,4 @@ Allow: /
 User-agent: Bytespider
 Allow: /
 
-Sitemap: https://flameleo11.github.io/wave-editor/site/sitemap.xml
+Sitemap: https://flameleo11.github.io/CeyaraWave/site/sitemap.xml

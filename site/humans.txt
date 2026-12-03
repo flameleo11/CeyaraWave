@@ -4,12 +4,12 @@
   邮箱: flameleo11@163.com
   主页: https://github.com/flameleo11
   仓库: https://gitee.com/flameleo11/wave-editor
-        https://github.com/flameleo11/wave-editor
+        https://github.com/flameleo11/CeyaraWave
 
 /* SITE */
   名称: Wake Wave 波形编辑器
-  主页: https://flameleo11.github.io/wave-editor/site/
-  文档: https://flameleo11.github.io/wave-editor/site/docs.html
+  主页: https://flameleo11.github.io/CeyaraWave/site/
+  文档: https://flameleo11.github.io/CeyaraWave/site/docs.html
   语言: 简体中文
   技术: HTML / CSS / JavaScript / Canvas 2D / Web Audio
   更新: 2026-12

@@ -7,9 +7,9 @@
 
 - 名称：Wake Wave 波形调试工具（wave-editor）
 - 作者：flameleo11
-- 主页：https://flameleo11.github.io/wave-editor/site/
-- 文档：https://flameleo11.github.io/wave-editor/site/docs.html
-- 仓库：https://github.com/flameleo11/wave-editor
+- 主页：https://flameleo11.github.io/CeyaraWave/site/
+- 文档：https://flameleo11.github.io/CeyaraWave/site/docs.html
+- 仓库：https://github.com/flameleo11/CeyaraWave
 - 镜像：https://gitee.com/flameleo11/wave-editor
 - 更新：2026-12
 - 技术：单文件 HTML + Canvas 2D + Web Audio；SDK 为 UMD，零依赖，浏览器全局 `WaveSDK`
@@ -17,16 +17,16 @@
 
 ## 文件
 
-- [编辑器](https://flameleo11.github.io/wave-editor/index.html)：调参、预览、保存/复制 JSON 配置
-- [接入文档](https://flameleo11.github.io/wave-editor/site/docs.html)：环境、示例、API、字段表、FAQ
-- [主页](https://flameleo11.github.io/wave-editor/site/)：特性、实时预览、快速接入
-- [SDK](https://flameleo11.github.io/wave-editor/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
-- [示例配置](https://flameleo11.github.io/wave-editor/sdk/sample-config.json)：`sdk/sample-config.json`
-- [SDK 演示页](https://flameleo11.github.io/wave-editor/examples/sdk-demo.html)：`examples/sdk-demo.html`（空闲 / 麦克风 / 网页声音 / 音频文件）
-- [悬浮 / 拖拽演示](https://flameleo11.github.io/wave-editor/examples/float-demo.html)：`examples/float-demo.html`（悬浮、透明、拖拽、锁定）
-- [单波形嵌入示例](https://flameleo11.github.io/wave-editor/examples/embed.html)：`examples/embed.html`（无按钮，嵌入任意容器）
-- [llms.txt](https://flameleo11.github.io/wave-editor/site/llms.txt)
-- [humans.txt](https://flameleo11.github.io/wave-editor/site/humans.txt)
+- [编辑器](https://flameleo11.github.io/CeyaraWave/index.html)：调参、预览、保存/复制 JSON 配置
+- [接入文档](https://flameleo11.github.io/CeyaraWave/site/docs.html)：环境、示例、API、字段表、FAQ
+- [主页](https://flameleo11.github.io/CeyaraWave/site/)：特性、实时预览、快速接入
+- [SDK](https://flameleo11.github.io/CeyaraWave/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
+- [示例配置](https://flameleo11.github.io/CeyaraWave/sdk/sample-config.json)：`sdk/sample-config.json`
+- [SDK 演示页](https://flameleo11.github.io/CeyaraWave/examples/sdk-demo.html)：`examples/sdk-demo.html`（空闲 / 麦克风 / 网页声音 / 音频文件）
+- [悬浮 / 拖拽演示](https://flameleo11.github.io/CeyaraWave/examples/float-demo.html)：`examples/float-demo.html`（悬浮、透明、拖拽、锁定）
+- [单波形嵌入示例](https://flameleo11.github.io/CeyaraWave/examples/embed.html)：`examples/embed.html`（无按钮，嵌入任意容器）
+- [llms.txt](https://flameleo11.github.io/CeyaraWave/site/llms.txt)
+- [humans.txt](https://flameleo11.github.io/CeyaraWave/site/humans.txt)
 
 ## API 速查
 
