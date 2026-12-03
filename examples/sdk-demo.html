@@ -21,6 +21,11 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
     }
+    /* 内容居中，宽屏下左右留白 */
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
     header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
     h1 { margin: 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 650; letter-spacing: 0.02em; }
     .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
@@ -92,6 +97,7 @@
   </style>
 </head>
 <body>
+  <div class="page">
   <header>
     <div>
       <h1>Wave SDK 演示</h1>
@@ -135,6 +141,7 @@
     也可以点「选择配置 JSON…」或把编辑器导出的配置文件直接拖进页面；通过本项目服务打开时，下拉框还会列出 <code>output/</code> 里保存的配置。<br />
     「网页声音」需要选择共享标签页或窗口，并勾选“分享音频”；「音频文件」支持 mp3 / wav / ogg 等浏览器可播放格式。
   </footer>
+  </div>
 
   <script src="../sdk/wave-sdk.js"></script>
   <script>

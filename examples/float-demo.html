@@ -101,6 +101,12 @@
     pointer-events: none;
   }
   .stage > * { position: relative; }
+  /* 内容居中，宽屏下左右留白 */
+  .stage-inner {
+    position: relative;
+    max-width: 760px;
+    margin: 0 auto;
+  }
   .kicker {
     display: inline-flex;
     align-items: center;
@@ -340,6 +346,7 @@
 </head>
 <body>
 <div class="stage">
+<div class="stage-inner">
   <span class="kicker">WaveSDK · OVERLAY</span>
   <h1>悬浮、透明、<em>可拖拽</em>的波形</h1>
   <p class="lead">
@@ -393,6 +400,7 @@
     <a href="./embed.html">单波形嵌入</a> ·
     <a href="../site/docs.html">接入文档</a>
   </div>
+</div>
 </div>
 
 <div class="panel">
@@ -492,7 +500,7 @@
     opacity: 0.9,
     width: 380,
     height: 170,
-    x: Math.max(24, Math.round(window.innerWidth * 0.12)),
+    x: Math.max(24, Math.round((window.innerWidth - 380) / 2)),
     y: Math.round(window.innerHeight * 0.55)
   };
 
