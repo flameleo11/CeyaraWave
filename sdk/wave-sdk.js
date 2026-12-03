@@ -78,6 +78,19 @@
 
   var HIST_TYPES = ['ecg', 'wave', 'bars', 'area', 'mirror', 'dots', 'line'];
 
+  /* 悬浮 / 透明 / 拖拽（与具体波形样式无关，作用于挂载后的画布） */
+  var OVERLAY_DEFAULTS = {
+    floating: false,
+    draggable: false,
+    locked: false,
+    opacity: 1,
+    transparent: false,
+    width: 320,
+    height: 150,
+    x: 24,
+    y: 24
+  };
+
   /* 数值收敛范围：与编辑器滑杆 min/max 对应 */
   var NUM_LIVE = {
     barCount: [8, 128], barWidth: [0.2, 1], radius: [0, 12], minHeight: [1, 24],
@@ -93,6 +106,10 @@
   };
   var BOOL_LIVE = ['logFreq', 'useMax', 'peaks', 'reflection', 'mirror', 'grid', 'padZero', 'padZeroFade'];
   var BOOL_HIST = ['grid', 'marks', 'idleBeat', 'padZero', 'padZeroFade', 'glow'];
+  var NUM_OVERLAY = {
+    opacity: [0.05, 1], width: [40, 2000], height: [30, 1200], x: [-4000, 4000], y: [-4000, 4000]
+  };
+  var BOOL_OVERLAY = ['floating', 'draggable', 'locked', 'transparent'];
 
   /* ---------------- 工具函数 ---------------- */
   function clamp(v, min, max) {
@@ -135,6 +152,23 @@
     return out;
   }
 
+  /* 悬浮配置只保留显式写出的合法字段，便于与运行时状态增量合并 */
+  function sanitizeOverlay(raw) {
+    var src = raw && typeof raw === 'object' ? raw : {};
+    var out = {};
+    var k;
+    for (k in NUM_OVERLAY) {
+      if (Object.prototype.hasOwnProperty.call(NUM_OVERLAY, k) && src[k] !== undefined) {
+        var num = Number(src[k]);
+        if (Number.isFinite(num)) out[k] = clamp(num, NUM_OVERLAY[k][0], NUM_OVERLAY[k][1]);
+      }
+    }
+    BOOL_OVERLAY.forEach(function (key) {
+      if (typeof src[key] === 'boolean') out[key] = src[key];
+    });
+    return out;
+  }
+
   /* 外部配置校验与收敛：类型不对或超出范围的字段保守忽略 */
   function sanitizeConfig(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
@@ -174,7 +208,7 @@
     if (['px', 'ratio'].indexOf(srcHist.barMode) >= 0) history.barMode = srcHist.barMode;
     if (isHex(srcHist.color)) history.color = srcHist.color;
 
-    return { live: live, history: history };
+    return { live: live, history: history, overlay: sanitizeOverlay(src.overlay) };
   }
 
   function beatShape(p) {
@@ -233,6 +267,11 @@
       history: copyObject(HIST_DEFAULTS)
     };
 
+    /* 悬浮 / 透明 / 拖拽状态：配置、options.overlay 与运行时方法共同维护 */
+    var overlay = copyObject(OVERLAY_DEFAULTS);
+    mergeOverlay(options.overlay);
+    var dragState = null;
+
     var cssW = 0;
     var cssH = 0;
     var dpr = 1;
@@ -290,6 +329,19 @@
       }
     }());
 
+    /* 记录挂载前的行内样式与位置，关闭悬浮时原样恢复 */
+    var overlayBase = {
+      position: canvas.style.position,
+      left: canvas.style.left,
+      top: canvas.style.top,
+      width: canvas.style.width,
+      height: canvas.style.height,
+      zIndex: canvas.style.zIndex,
+      cursor: canvas.style.cursor,
+      borderRadius: canvas.style.borderRadius
+    };
+    var overlayHome = { parent: canvas.parentNode, next: canvas.nextSibling, detached: false };
+
     function resetLive() {
       var n = cfg.live.barCount;
       values = new Array(n).fill(0);
@@ -328,6 +380,81 @@
       if (values.length !== cfg.live.barCount) resetLive();
       resetHistoryBuffer();
     }
+
+    /* ---------------- 悬浮 / 透明 / 拖拽 ---------------- */
+    function mergeOverlay(raw) {
+      var clean = sanitizeOverlay(raw);
+      Object.keys(clean).forEach(function (key) { overlay[key] = clean[key]; });
+    }
+
+    /* needResize：尺寸相关变化（悬浮开关、宽高）后重算画布 */
+    function applyOverlay(needResize) {
+      canvas.style.opacity = String(overlay.opacity);
+
+      if (overlay.floating) {
+        if (!overlayHome.detached) {
+          overlayHome.parent = canvas.parentNode;
+          overlayHome.next = canvas.nextSibling;
+          overlayHome.detached = true;
+          if (document.body && canvas.parentNode !== document.body) document.body.appendChild(canvas);
+        }
+        canvas.style.position = 'fixed';
+        canvas.style.left = overlay.x + 'px';
+        canvas.style.top = overlay.y + 'px';
+        canvas.style.width = overlay.width + 'px';
+        canvas.style.height = overlay.height + 'px';
+        canvas.style.zIndex = '2147483000';
+        canvas.style.borderRadius = '12px';
+        canvas.style.cursor = overlay.draggable && !overlay.locked ? 'grab' : 'default';
+      } else {
+        if (overlayHome.detached) {
+          if (overlayHome.parent) overlayHome.parent.insertBefore(canvas, overlayHome.next);
+          overlayHome.detached = false;
+        }
+        canvas.style.position = overlayBase.position;
+        canvas.style.left = overlayBase.left;
+        canvas.style.top = overlayBase.top;
+        canvas.style.width = overlayBase.width;
+        canvas.style.height = overlayBase.height;
+        canvas.style.zIndex = overlayBase.zIndex;
+        canvas.style.borderRadius = overlayBase.borderRadius;
+        canvas.style.cursor = overlayBase.cursor;
+      }
+
+      if (needResize) resize(true);
+    }
+
+    function onPointerDown(e) {
+      if (!overlay.floating || !overlay.draggable || overlay.locked) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      dragState = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: overlay.x, oy: overlay.y };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
+
+    function onPointerMove(e) {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      var maxX = Math.max(0, (window.innerWidth || 0) - 48);
+      var maxY = Math.max(0, (window.innerHeight || 0) - 48);
+      overlay.x = clamp(dragState.ox + (e.clientX - dragState.sx), 0, maxX);
+      overlay.y = clamp(dragState.oy + (e.clientY - dragState.sy), 0, maxY);
+      canvas.style.left = overlay.x + 'px';
+      canvas.style.top = overlay.y + 'px';
+    }
+
+    function onPointerUp(e) {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      dragState = null;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      canvas.style.cursor = overlay.draggable && !overlay.locked ? 'grab' : 'default';
+    }
+
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
 
     /* ---------------- 音频接入 ---------------- */
     function isMediaElement(src) {
@@ -495,11 +622,14 @@
     function drawBackground(p) {
       ctx.clearRect(0, 0, cssW, cssH);
 
-      var bg = ctx.createLinearGradient(0, 0, 0, cssH);
-      bg.addColorStop(0, 'rgba(8, 15, 30, ' + (0.25 + p.bgAlpha * 0.5) + ')');
-      bg.addColorStop(1, 'rgba(4, 8, 18, ' + (0.35 + p.bgAlpha * 0.6) + ')');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, cssW, cssH);
+      // 透明模式不画深色底板，只保留网格与零线
+      if (!overlay.transparent) {
+        var bg = ctx.createLinearGradient(0, 0, 0, cssH);
+        bg.addColorStop(0, 'rgba(8, 15, 30, ' + (0.25 + p.bgAlpha * 0.5) + ')');
+        bg.addColorStop(1, 'rgba(4, 8, 18, ' + (0.35 + p.bgAlpha * 0.6) + ')');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, cssW, cssH);
+      }
 
       if (p.grid) {
         ctx.strokeStyle = 'rgba(125, 211, 252, 0.07)';
@@ -731,11 +861,13 @@
 
       ctx.clearRect(0, 0, cssW, cssH);
 
-      var bg = ctx.createLinearGradient(0, 0, 0, cssH);
-      bg.addColorStop(0, 'rgba(6, 12, 20, 0.85)');
-      bg.addColorStop(1, 'rgba(3, 8, 14, 0.95)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, cssW, cssH);
+      if (!overlay.transparent) {
+        var bg = ctx.createLinearGradient(0, 0, 0, cssH);
+        bg.addColorStop(0, 'rgba(6, 12, 20, 0.85)');
+        bg.addColorStop(1, 'rgba(3, 8, 14, 0.95)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, cssW, cssH);
+      }
 
       if (p.grid) {
         var minor = 8;
@@ -947,6 +1079,10 @@
       var clean = sanitizeConfig(data);
       cfg.live = clean.live;
       cfg.history = clean.history;
+      if (Object.keys(clean.overlay).length) {
+        mergeOverlay(clean.overlay);
+        applyOverlay(true);
+      }
       manualHistory = false;
       resetLive();
       hacc = 0;
@@ -1021,6 +1157,48 @@
         manualHistory = true;
         pushBuffer(Number(value) || 0);
       },
+      /* 悬浮 / 透明 / 拖拽：合并部分字段并立即生效 */
+      setOverlay: function (partial) {
+        mergeOverlay(partial);
+        applyOverlay(true);
+        return copyObject(overlay);
+      },
+      getOverlay: function () {
+        return copyObject(overlay);
+      },
+      setOpacity: function (value) {
+        mergeOverlay({ opacity: value });
+        applyOverlay(false);
+        return overlay.opacity;
+      },
+      setFloating: function (value) {
+        mergeOverlay({ floating: Boolean(value) });
+        applyOverlay(true);
+        return overlay.floating;
+      },
+      setTransparent: function (value) {
+        mergeOverlay({ transparent: Boolean(value) });
+        applyOverlay(false);
+        return overlay.transparent;
+      },
+      setDraggable: function (value) {
+        mergeOverlay({ draggable: Boolean(value) });
+        applyOverlay(false);
+        return overlay.draggable;
+      },
+      setLocked: function (value) {
+        mergeOverlay({ locked: Boolean(value) });
+        applyOverlay(false);
+        return overlay.locked;
+      },
+      setPosition: function (x, y) {
+        mergeOverlay({ x: x, y: y });
+        if (overlay.floating) {
+          canvas.style.left = overlay.x + 'px';
+          canvas.style.top = overlay.y + 'px';
+        }
+        return { x: overlay.x, y: overlay.y };
+      },
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
@@ -1035,6 +1213,13 @@
           window.removeEventListener('resize', onWindowResize);
         }
         teardownAudio();
+        canvas.removeEventListener('pointerdown', onPointerDown);
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('pointerup', onPointerUp);
+        canvas.removeEventListener('pointercancel', onPointerUp);
+        if (overlayHome.detached && !el.created && overlayHome.parent) {
+          overlayHome.parent.insertBefore(canvas, overlayHome.next);
+        }
         if (el.created && canvas.parentNode) canvas.parentNode.removeChild(canvas);
       },
       // 只读错误信息，便于排查配置加载失败
@@ -1050,6 +1235,7 @@
       resize(false);
     }
 
+    applyOverlay(false);
     resize(true);
     if (options.autoResize !== false) {
       if (typeof ResizeObserver === 'function') {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <title>接入文档 · Wake Wave 波形编辑器与 WaveSDK</title>
-<meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、单波形嵌入、live 与 history 用法、麦克风/网页声音/音频文件/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
+<meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、单波形嵌入、悬浮/透明/拖拽、live 与 history 用法、麦克风/网页声音/音频文件/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
 <meta name="keywords" content="WaveSDK 文档, 波形接入, WebAudio 频谱, canvas 波形, live history, 音频可视化教程, waveform SDK">
 <meta name="author" content="flameleo11">
 <meta name="robots" content="index, follow">
@@ -21,7 +21,7 @@
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="接入文档 · Wake Wave / WaveSDK">
-<meta name="twitter:description" content="配置导出、单波形嵌入、SDK 接入、六种音频驱动方式、完整 API 与配置字段表。">
+<meta name="twitter:description" content="配置导出、单波形嵌入、悬浮/透明/拖拽、六种音频驱动方式、完整 API 与配置字段表。">
 
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
@@ -121,6 +121,7 @@
     <a href="#embed">单波形嵌入</a>
     <a class="toc-sub" href="#embed-single">只显示一个波形</a>
     <a class="toc-sub" href="#embed-box">卡片 / 弹窗 / 气泡</a>
+    <a href="#overlay">悬浮、透明与拖拽</a>
     <a href="#audio">音频驱动方式</a>
     <a class="toc-sub" href="#audio-idle">空闲 idle</a>
     <a class="toc-sub" href="#audio-mic">麦克风</a>
@@ -135,6 +136,7 @@
     <a href="#config">配置字段表</a>
     <a class="toc-sub" href="#config-live">live 字段</a>
     <a class="toc-sub" href="#config-history">history 字段</a>
+    <a class="toc-sub" href="#config-overlay">overlay 字段</a>
     <a href="#faq">常见问题</a>
     <a href="#version">版本与兼容性</a>
     <a href="#license">许可与商业支持</a>
@@ -373,6 +375,47 @@ const timer = setInterval(function () {
       </div>
     </section>
 
+    <!-- 悬浮 / 透明 / 拖拽 -->
+    <section class="doc-block" data-level="2" id="overlay">
+      <h2>悬浮、透明与拖拽</h2>
+      <p>
+        适合桌面悬浮窗、透明挂件、可拖动的小部件。挂载时在 <code>overlay</code> 里开启，
+        或运行中调用实例方法；所有字段都可省略，省略时保持默认（普通文档流、不透明、不可拖拽）。
+      </p>
+      <pre><code>const wave = WaveSDK.mount('#wave', {
+  config: './wave-config.json',
+  part: 'live',
+  overlay: {
+    floating: true,      // 脱离文档流，固定在视口上（position: fixed）
+    draggable: true,     // 按住画布拖动
+    locked: false,       // 锁定位置，优先于 draggable
+    opacity: 0.85,       // 整体透明度 0.05 ~ 1
+    transparent: true,   // 不绘制深色底板，只保留网格 / 零线 / 波形
+    width: 320,          // 悬浮尺寸（px）
+    height: 140,
+    x: 80,               // 悬浮初始位置（px）
+    y: 80
+  }
+});</code></pre>
+      <div class="note">
+        拖拽只在 <code>floating: true</code> 时生效；<code>locked: true</code> 会忽略拖拽。
+        关闭悬浮后，画布会回到原来的容器和尺寸，透明度与透明背景仍然保留。
+      </div>
+
+      <h3>运行时控制</h3>
+      <pre><code>wave.setOpacity(0.6);                 // 只改透明度
+wave.setTransparent(true);            // 等价于 setOverlay({ transparent: true })
+wave.setDraggable(false);             // 临时关闭拖拽
+wave.setLocked(true);                 // 锁定位置
+wave.setPosition(120, 90);            // 移动悬浮窗
+wave.setFloating(false);              // 回到文档流
+wave.getOverlay();                    // 读取当前 { floating, opacity, x, y ... }</code></pre>
+      <p>
+        可运行示例：<a href="../examples/float-demo.html">examples/float-demo.html</a>
+        （浮动开关、拖拽、锁定、透明背景与不透明度）。
+      </p>
+    </section>
+
     <!-- 音频模式 -->
     <section class="doc-block" data-level="2" id="audio">
       <h2>音频驱动方式</h2>
@@ -543,7 +586,7 @@ const inst = WaveSDK.mount('#wave', {
     <!-- API -->
     <section class="doc-block" data-level="2" id="api">
       <h2>完整 API 参考</h2>
-      <p>对外 API 只有 5 个实例成员和 1 个全局对象，全部同步创建、异步就绪。</p>
+      <p>对外 API 只有一个全局对象与一组实例成员，全部同步创建、异步就绪。</p>
       <div class="doc-subblocks">
 
         <div class="doc-block" data-level="3" id="api-mount">
@@ -559,6 +602,7 @@ const inst = WaveSDK.mount('#wave', {
                 <tr><td><code>part</code></td><td><code>'live'</code> | <code>'history'</code></td><td><code>'live'</code></td><td>该实例负责的波形分组。</td></tr>
                 <tr><td><code>mode</code></td><td><code>'idle'</code> | <code>'audio'</code></td><td><code>'idle'</code></td><td><code>idle</code> 为装饰波形；<code>audio</code> 使用传入的音源。</td></tr>
                 <tr><td><code>audio</code></td><td>MediaStream | HTMLMediaElement | AnalyserNode | AudioContext</td><td><code>null</code></td><td>音源对象；为 <code>null</code> 时等同空闲。</td></tr>
+                <tr><td><code>overlay</code></td><td>object</td><td><code>{}</code></td><td>悬浮、透明、拖拽与锁定配置，字段见 <a href="#overlay">悬浮、透明与拖拽</a>。</td></tr>
                 <tr><td><code>autoResize</code></td><td>boolean</td><td><code>true</code></td><td>容器尺寸变化时自动重算画布。</td></tr>
                 <tr><td><code>pixelRatioCap</code></td><td>number</td><td><code>2</code></td><td>设备像素比上限，兼顾清晰度与性能。</td></tr>
               </tbody>
@@ -585,6 +629,14 @@ const inst = WaveSDK.mount('#wave', {
                 <tr><td><code>inst.setConfig(configOrUrl)</code></td><td>方法</td><td>替换配置，参数为 JSON 对象或 URL。</td></tr>
                 <tr><td><code>inst.setAudio(source)</code></td><td>方法</td><td>设置或更换音源，接受与 <code>audio</code> 选项相同的类型；传 <code>null</code> 恢复 idle。</td></tr>
                 <tr><td><code>inst.pushHistory(value)</code></td><td>方法</td><td>仅 <code>part: 'history'</code> 使用，写入 0~1 的包络值，驱动历史滚动。</td></tr>
+                <tr><td><code>inst.setOverlay(partial)</code></td><td>方法</td><td>合并悬浮 / 透明 / 拖拽字段并立即生效，返回完整 overlay 状态。</td></tr>
+                <tr><td><code>inst.getOverlay()</code></td><td>方法</td><td>读取当前 <code>{ floating, draggable, locked, opacity, transparent, width, height, x, y }</code>。</td></tr>
+                <tr><td><code>inst.setOpacity(value)</code></td><td>方法</td><td>设置整体透明度，范围 0.05 ~ 1。</td></tr>
+                <tr><td><code>inst.setFloating(bool)</code></td><td>方法</td><td>开启后画布脱离文档流并固定悬浮；关闭后回到原容器。</td></tr>
+                <tr><td><code>inst.setTransparent(bool)</code></td><td>方法</td><td>透明底板：不绘制深色背景，保留网格、零线与波形。</td></tr>
+                <tr><td><code>inst.setDraggable(bool)</code></td><td>方法</td><td>开启 / 关闭拖拽（仅悬浮模式生效）。</td></tr>
+                <tr><td><code>inst.setLocked(bool)</code></td><td>方法</td><td>锁定 / 解锁位置，锁定优先于拖拽。</td></tr>
+                <tr><td><code>inst.setPosition(x, y)</code></td><td>方法</td><td>移动悬浮窗到视口坐标（px）。</td></tr>
                 <tr><td><code>inst.destroy()</code></td><td>方法</td><td>销毁实例：停止动画、移除尺寸监听并清理画布。</td></tr>
               </tbody>
             </table>
@@ -723,6 +775,31 @@ const config = {
           </div>
           <div class="note">
             <b>关于 savedAt：</b>顶层 <code>savedAt</code> 记录保存时间（ISO 字符串），仅供追溯，不影响渲染。
+          </div>
+        </div>
+
+        <div class="doc-block" data-level="3" id="config-overlay">
+          <h3>overlay（悬浮 / 透明）</h3>
+          <p>
+            可选的顶层字段，编辑器导出的配置默认不含这段；需要悬浮或拖拽时手动加上，
+            或者通过 <code>mount</code> 的 <code>overlay</code> 选项传入。
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>字段</th><th>默认值</th><th>作用</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>floating</code></td><td><code>false</code></td><td>悬浮模式：<code>position: fixed</code>，脱离文档流。</td></tr>
+                <tr><td><code>draggable</code></td><td><code>false</code></td><td>允许按住画布拖动（仅悬浮模式生效）。</td></tr>
+                <tr><td><code>locked</code></td><td><code>false</code></td><td>锁定位置，优先于 <code>draggable</code>。</td></tr>
+                <tr><td><code>opacity</code></td><td><code>1</code></td><td>整体透明度，0.05 ~ 1。</td></tr>
+                <tr><td><code>transparent</code></td><td><code>false</code></td><td>透明底板：不画深色背景，保留网格、零线与波形。</td></tr>
+                <tr><td><code>width</code></td><td><code>320</code></td><td>悬浮宽度（px），40 ~ 2000。</td></tr>
+                <tr><td><code>height</code></td><td><code>150</code></td><td>悬浮高度（px），30 ~ 1200。</td></tr>
+                <tr><td><code>x</code> / <code>y</code></td><td><code>24</code></td><td>悬浮初始位置（视口坐标 px）。</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 

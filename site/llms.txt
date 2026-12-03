@@ -1,11 +1,11 @@
-# Wake Wave · 唤醒语音波形编辑器与 WaveSDK
+# Wake Wave · 语音 / 音乐波形可视化调试工具与 WaveSDK
 
 > Wake Wave 是一个可离线运行的浏览器波形工具：编辑器中实时调节「实时频谱」与「历史滚动」两种波形，
-> 导出 `{ live, history, savedAt }` JSON 配置，再用零依赖的 WaveSDK 接入任意网页。
+> 导出 `{ live, history, savedAt }` JSON 配置，再用零依赖的 WaveSDK 接入任意网页，可做成悬浮、透明、可拖拽的波形组件。
 
 ## 项目信息
 
-- 名称：Wake Wave 波形编辑器（wave-editor）
+- 名称：Wake Wave 波形调试工具（wave-editor）
 - 作者：flameleo11
 - 主页：https://flameleo11.github.io/wave-editor/site/
 - 文档：https://flameleo11.github.io/wave-editor/site/docs.html
@@ -23,6 +23,7 @@
 - [SDK](https://flameleo11.github.io/wave-editor/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
 - [示例配置](https://flameleo11.github.io/wave-editor/sdk/sample-config.json)：`sdk/sample-config.json`
 - [SDK 演示页](https://flameleo11.github.io/wave-editor/examples/sdk-demo.html)：`examples/sdk-demo.html`（空闲 / 麦克风 / 网页声音 / 音频文件）
+- [悬浮 / 拖拽演示](https://flameleo11.github.io/wave-editor/examples/float-demo.html)：`examples/float-demo.html`（悬浮、透明、拖拽、锁定）
 - [单波形嵌入示例](https://flameleo11.github.io/wave-editor/examples/embed.html)：`examples/embed.html`（无按钮，嵌入任意容器）
 - [llms.txt](https://flameleo11.github.io/wave-editor/site/llms.txt)
 - [humans.txt](https://flameleo11.github.io/wave-editor/site/humans.txt)
@@ -36,13 +37,24 @@ const inst = WaveSDK.mount(target, {
   mode: 'idle',                 // 'idle' | 'audio'
   audio: null,                  // MediaStream | HTMLMediaElement | AnalyserNode | AudioContext
   autoResize: true,
-  pixelRatioCap: 2
+  pixelRatioCap: 2,
+  overlay: {                    // 可选：悬浮 / 透明 / 拖拽
+    floating: true, draggable: true, locked: false,
+    opacity: 0.85, transparent: false,
+    width: 320, height: 150, x: 80, y: 80
+  }
 });
 
 inst.ready;                     // Promise
 inst.setConfig(configOrUrl);
 inst.setAudio(source);          // null 恢复 idle
 inst.pushHistory(value);        // history 专用，0~1
+inst.setOpacity(0.6);           // 透明度
+inst.setFloating(true);         // 悬浮
+inst.setDraggable(true);
+inst.setLocked(true);           // 锁定位置
+inst.setPosition(120, 90);
+inst.getOverlay();
 inst.destroy();
 WaveSDK.defaults;               // { live, history }
 ```
@@ -68,12 +80,24 @@ WaveSDK.defaults;               // { live, history }
     "gain": 2.4,
     "color": "#4ade80"
   },
+  "overlay": {
+    "floating": true,
+    "draggable": true,
+    "locked": false,
+    "opacity": 0.85,
+    "transparent": false,
+    "width": 320,
+    "height": 150,
+    "x": 80,
+    "y": 80
+  },
   "savedAt": "2026-12-04T00:00:00.000Z"
 }
 ```
 
 - `live`：实时频谱柱状波形（结构、声音响应、频段映射、外观）
 - `history`：历史滚动波形（类型、速度、增益、心电图、柱状参数）
+- `overlay`：可选，悬浮 / 透明 / 拖拽 / 锁定（不写则按普通文档流渲染）
 - `savedAt`：保存时间，仅用于追溯，不参与渲染
 - 省略的字段使用 SDK 内置默认值；完整字段表见文档的「配置字段表」章节
 

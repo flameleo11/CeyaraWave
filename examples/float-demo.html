@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WaveSDK · 悬浮 / 透明 / 拖拽演示</title>
+<style>
+  :root {
+    --accent: #38bdf8;
+    --accent-2: #a78bfa;
+    --panel: rgba(9, 16, 30, 0.82);
+    --line: rgba(148, 163, 184, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 600px at 12% 8%, rgba(56, 189, 248, 0.2), transparent 60%),
+      radial-gradient(800px 600px at 88% 20%, rgba(167, 139, 250, 0.18), transparent 60%),
+      radial-gradient(700px 500px at 50% 100%, rgba(34, 197, 94, 0.14), transparent 60%),
+      #050912;
+    overflow-x: hidden;
+  }
+  .stage {
+    min-height: 100vh;
+    padding: 40px clamp(16px, 4vw, 56px);
+    position: relative;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+  }
+  .stage > * { position: relative; }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 999px;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 {
+    margin: 18px 0 12px;
+    font-size: clamp(30px, 4.4vw, 54px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(100deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    max-width: 640px;
+    margin: 0 0 28px;
+    color: var(--muted);
+    line-height: 1.8;
+    font-size: 15px;
+  }
+  .lead b { color: var(--text); font-weight: 600; }
+  .home {
+    width: min(720px, 100%);
+    height: 190px;
+    border: 1px dashed rgba(148, 163, 184, 0.34);
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    margin-top: 12px;
+  }
+  .home span { opacity: 0.75; }
+
+  .panel {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 2147483001;
+    width: 286px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+  .panel .sub {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .ctrl {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 13px;
+  }
+  .ctrl:first-of-type { border-top: 0; }
+  .ctrl input[type="range"] { width: 118px; accent-color: var(--accent); }
+  .ctrl .val {
+    min-width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .ctrl input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .ctrl.disabled { opacity: 0.42; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-row button {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-row button:hover { border-color: rgba(56, 189, 248, 0.55); color: var(--accent); }
+  .status {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    color: #bae6fd;
+    font-size: 12px;
+    line-height: 1.6;
+    min-height: 38px;
+  }
+  .foot {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.9;
+  }
+  .foot a { color: var(--accent); text-decoration: none; }
+  .foot a:hover { text-decoration: underline; }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #e2e8f0;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.92em;
+  }
+  @media (max-width: 720px) {
+    .panel { position: static; width: 100%; margin-top: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <span class="kicker">WaveSDK · OVERLAY</span>
+  <h1>悬浮、透明、<em>可拖拽</em>的波形</h1>
+  <p class="lead">
+    同一份导出的波形配置，加一个 <code>overlay</code> 就变成桌面挂件：
+    按住波形可拖动，锁定后位置固定，调低不透明度能看到背后的页面。
+  </p>
+
+  <div class="home" id="waveHome"><span>悬浮关闭时，波形回到这里</span></div>
+
+  <div class="foot">
+    返回 <a href="./sdk-demo.html">音频接入演示</a> ·
+    <a href="./embed.html">单波形嵌入</a> ·
+    <a href="../site/docs.html">接入文档</a>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>悬浮控制</h2>
+  <p class="sub">拖拽只在「悬浮」开启时生效；「锁定」优先于拖拽。</p>
+
+  <label class="ctrl">
+    <span>悬浮模式</span>
+    <input type="checkbox" id="floating" checked />
+  </label>
+  <label class="ctrl" id="dragRow">
+    <span>允许拖拽</span>
+    <input type="checkbox" id="draggable" checked />
+  </label>
+  <label class="ctrl" id="lockRow">
+    <span>锁定位置</span>
+    <input type="checkbox" id="locked" />
+  </label>
+  <label class="ctrl">
+    <span>透明背景</span>
+    <input type="checkbox" id="transparent" />
+  </label>
+  <label class="ctrl">
+    <span>不透明度</span>
+    <span>
+      <input type="range" id="opacity" min="20" max="100" step="1" value="90" />
+      <span class="val" id="opacityVal">90%</span>
+    </span>
+  </label>
+
+  <div class="btn-row">
+    <button type="button" id="resetPos">重置位置</button>
+    <button type="button" id="resetAll">恢复默认</button>
+  </div>
+
+  <div class="status" id="status">拖动波形试试，或用右侧开关控制。</div>
+</div>
+
+<script src="../sdk/wave-sdk.js"></script>
+<script>
+  var INIT = {
+    floating: true,
+    draggable: true,
+    locked: false,
+    transparent: false,
+    opacity: 0.9,
+    width: 380,
+    height: 170,
+    x: Math.max(24, Math.round(window.innerWidth * 0.12)),
+    y: Math.round(window.innerHeight * 0.55)
+  };
+
+  var wave = null;
+
+  var ui = {
+    floating: document.getElementById('floating'),
+    draggable: document.getElementById('draggable'),
+    locked: document.getElementById('locked'),
+    transparent: document.getElementById('transparent'),
+    opacity: document.getElementById('opacity'),
+    opacityVal: document.getElementById('opacityVal'),
+    dragRow: document.getElementById('dragRow'),
+    lockRow: document.getElementById('lockRow'),
+    status: document.getElementById('status')
+  };
+
+  function render() {
+    if (!wave) return;
+    var state = wave.getOverlay();
+    var floating = Boolean(state.floating);
+    ui.floating.checked = floating;
+    ui.draggable.checked = Boolean(state.draggable);
+    ui.locked.checked = Boolean(state.locked);
+    ui.transparent.checked = Boolean(state.transparent);
+    ui.opacity.value = String(Math.round(state.opacity * 100));
+    ui.opacityVal.textContent = Math.round(state.opacity * 100) + '%';
+    ui.dragRow.classList.toggle('disabled', !floating);
+    ui.lockRow.classList.toggle('disabled', !floating);
+    ui.draggable.disabled = !floating;
+    ui.locked.disabled = !floating;
+
+    var parts = [];
+    parts.push(floating ? '悬浮中（fixed）' : '文档流内');
+    if (floating) parts.push(state.locked ? '位置已锁定' : (state.draggable ? '可拖拽' : '拖拽关闭'));
+    parts.push('不透明度 ' + Math.round(state.opacity * 100) + '%');
+    if (state.transparent) parts.push('透明底板');
+    ui.status.textContent = parts.join(' · ');
+
+    var hint = document.querySelector('#waveHome span');
+    if (hint) hint.style.display = floating ? '' : 'none';
+  }
+
+  function bindUi() {
+    ui.floating.addEventListener('change', function () {
+      wave.setFloating(ui.floating.checked);
+      render();
+    });
+    ui.draggable.addEventListener('change', function () {
+      wave.setDraggable(ui.draggable.checked);
+      render();
+    });
+    ui.locked.addEventListener('change', function () {
+      wave.setLocked(ui.locked.checked);
+      render();
+    });
+    ui.transparent.addEventListener('change', function () {
+      wave.setTransparent(ui.transparent.checked);
+      render();
+    });
+    ui.opacity.addEventListener('input', function () {
+      wave.setOpacity(Number(ui.opacity.value) / 100);
+      render();
+    });
+    document.getElementById('resetPos').addEventListener('click', function () {
+      wave.setPosition(INIT.x, INIT.y);
+      render();
+    });
+    document.getElementById('resetAll').addEventListener('click', function () {
+      wave.setOverlay(INIT);
+      render();
+    });
+  }
+
+  function boot(config) {
+    wave = WaveSDK.mount('#waveHome', {
+      config: config,
+      part: 'live',
+      mode: 'idle',
+      overlay: INIT
+    });
+    // 给悬浮画布一点边界与投影，便于在复杂页面背景上辨认
+    var cv = document.querySelector('#waveHome canvas') || document.querySelector('body > canvas');
+    if (cv) {
+      cv.style.boxShadow = '0 18px 50px rgba(0, 0, 0, 0.55)';
+      cv.style.border = '1px solid rgba(125, 211, 252, 0.22)';
+    }
+    bindUi();
+    wave.ready.then(render);
+    render();
+  }
+
+  // 演示里把空闲幅度与网格调明显一些，方便观察透明度与悬浮效果
+  fetch('../sdk/sample-config.json', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (cfg) {
+      var live = Object.assign({}, cfg.live || {});
+      live.idle = Math.max(0.6, Number(live.idle) || 0);
+      live.bgAlpha = 0.9;
+      live.grid = true;
+      live.padZero = true;
+      live.glow = Math.max(16, Number(live.glow) || 0);
+      boot({ live: live, history: cfg.history || {}, savedAt: cfg.savedAt });
+    })
+    .catch(function () {
+      boot({ live: { idle: 0.45, grid: true }, history: {} });
+    });
+</script>
+</body>
+</html>

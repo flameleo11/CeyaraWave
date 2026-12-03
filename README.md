@@ -26,6 +26,7 @@
 - **配置即产物**：一键保存 `{ live, history, savedAt }` JSON，或直接复制到剪贴板。
 - **多种音源**：麦克风、测试音、扫频、节拍、系统声音、本地音乐。
 - **零依赖 SDK**：单个 UMD 文件，浏览器全局 `WaveSDK`，无构建步骤。
+- **悬浮 / 透明 / 拖拽**：`overlay` 配置或实例方法即可把波形变成可拖动、可锁定、半透明的桌面挂件。
 - **自适应尺寸**：跟随容器变化，按设备像素比缩放（默认上限 2 倍）。
 
 ## 快速开始
@@ -54,13 +55,23 @@ const inst = WaveSDK.mount('#wave', {
   mode: 'idle',                 // 'idle' | 'audio'
   audio: null,                  // MediaStream | HTMLMediaElement | AnalyserNode | AudioContext
   autoResize: true,
-  pixelRatioCap: 2
+  pixelRatioCap: 2,
+  overlay: {                    // 可选：悬浮 / 透明 / 拖拽
+    floating: true,             // 固定悬浮
+    draggable: true,            // 可拖动
+    locked: false,              // 锁定位置
+    opacity: 0.85,              // 整体透明度
+    transparent: false,         // 透明底板
+    width: 320, height: 150, x: 80, y: 80
+  }
 });
 
 await inst.ready;
 inst.setConfig('./other-config.json');
 inst.setAudio(micStream);       // 传 null 恢复 idle
 inst.pushHistory(0.4);          // history 专用，0~1
+inst.setOpacity(0.6);
+inst.setLocked(true);           // 锁定 / 解锁悬浮位置
 inst.destroy();
 
 WaveSDK.defaults;               // { live, history }
@@ -101,6 +112,7 @@ wave-editor/                    # 仓库根目录
 │  └─ sample-config.json       # 示例配置
 ├─ examples/
 │  ├─ embed.html               # 无按钮的单波形嵌入示例
+│  ├─ float-demo.html          # 悬浮 / 透明 / 拖拽 / 锁定演示
 │  └─ sdk-demo.html            # SDK 演示页（麦克风/网页声音/音频文件）
 ├─ site/                       # 项目主页与文档（静态站点）
 │  ├─ index.html
