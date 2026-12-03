@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>接入文档 · Wake Wave 波形编辑器与 WaveSDK</title>
-<meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、live 与 history 用法、麦克风/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
+<meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、单波形嵌入、live 与 history 用法、麦克风/网页声音/音频文件/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
 <meta name="keywords" content="WaveSDK 文档, 波形接入, WebAudio 频谱, canvas 波形, live history, 音频可视化教程, waveform SDK">
 <meta name="author" content="flameleo11">
 <meta name="robots" content="index, follow">
@@ -20,7 +20,7 @@
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="接入文档 · Wake Wave / WaveSDK">
-<meta name="twitter:description" content="配置导出、SDK 接入、四种音频模式、完整 API 与配置字段表。">
+<meta name="twitter:description" content="配置导出、单波形嵌入、SDK 接入、六种音频驱动方式、完整 API 与配置字段表。">
 
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
@@ -115,11 +115,16 @@
     <a href="#examples">live / history 示例</a>
     <a class="toc-sub" href="#example-live">实时波形 live</a>
     <a class="toc-sub" href="#example-history">历史波形 history</a>
-    <a href="#audio">四种音频模式</a>
+    <a href="#embed">单波形嵌入</a>
+    <a class="toc-sub" href="#embed-single">只显示一个波形</a>
+    <a class="toc-sub" href="#embed-box">卡片 / 弹窗 / 气泡</a>
+    <a href="#audio">音频驱动方式</a>
     <a class="toc-sub" href="#audio-idle">空闲 idle</a>
     <a class="toc-sub" href="#audio-mic">麦克风</a>
+    <a class="toc-sub" href="#audio-system">网页声音</a>
     <a class="toc-sub" href="#audio-element">audio 元素</a>
     <a class="toc-sub" href="#audio-analyser">已有 AnalyserNode</a>
+    <a class="toc-sub" href="#audio-file">本地音频文件</a>
     <a href="#api">完整 API 参考</a>
     <a class="toc-sub" href="#api-mount">mount 与 options</a>
     <a class="toc-sub" href="#api-instance">实例成员</a>
@@ -239,8 +244,7 @@
     <!-- 最小示例 -->
     <section class="doc-block" data-level="2" id="minimal">
       <h2>最小可运行示例</h2>
-      <p>把下面的内容保存为 <code>index.html</code>，与 <code>sdk/</code>、<code>wave-config.json</code> 放在同一目录，启动静态服务即可看到实时波形。</p>
-      <pre><code>&lt;!DOCTYPE html&gt;
+      <p>把下面的内容保存为 <code>index.html</code>，与 <code>sdk/</code>、<code>wave-config.json</code> 放在同一目录，启动静态服务即可看到实时波形。</p>      <pre><code>&lt;!DOCTYPE html&gt;
 &lt;html lang="zh-CN"&gt;
 &lt;head&gt;
   &lt;meta charset="UTF-8"&gt;
@@ -320,10 +324,58 @@ const timer = setInterval(function () {
       </div>
     </section>
 
+    <!-- 单波形嵌入 -->
+    <section class="doc-block" data-level="2" id="embed">
+      <h2>单波形嵌入与自定义容器</h2>
+      <p>
+        一个实例只渲染一种波形，SDK 不会生成按钮、标题或外框，只会在目标容器里创建一个 canvas。
+        因此可以把它放进任意卡片、弹窗、聊天气泡或布局格子，只要容器有明确的宽度和高度。
+      </p>
+      <div class="doc-subblocks">
+        <div class="doc-block" data-level="3" id="embed-single">
+          <h3>只显示一个波形</h3>
+          <p>容器高度决定波形高度；宽度变化时 SDK 通过 ResizeObserver 自动适配。</p>
+          <pre><code>&lt;div id="live" style="height:170px"&gt;&lt;/div&gt;
+
+&lt;script src="./wave-sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  WaveSDK.mount('#live', {
+    config: './wave-config.json',
+    part: 'live',      // 只显示实时波形；改成 'history' 就是历史波形
+    mode: 'idle'
+  });
+&lt;/script&gt;</code></pre>
+        </div>
+        <div class="doc-block" data-level="3" id="embed-box">
+          <h3>放进卡片 / 弹窗 / 气泡</h3>
+          <p>下面把波形缩到 52px 高，嵌进一个对话气泡；页面其余部分完全由接入方自己控制。</p>
+          <pre><code>&lt;div class="bubble"&gt;
+  &lt;span&gt;正在聆听&lt;/span&gt;
+  &lt;div id="mini" style="width:200px;height:52px"&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+  WaveSDK.mount('#mini', {
+    config: './wave-config.json',
+    part: 'live',
+    mode: 'idle'
+  });
+&lt;/script&gt;</code></pre>
+          <div class="note">
+            可运行的对照示例：<a href="../examples/embed.html">examples/embed.html</a>（无按钮的单波形嵌入）与
+            <a href="../examples/sdk-demo.html">examples/sdk-demo.html</a>（含麦克风、网页声音、音频文件切换）。
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 音频模式 -->
     <section class="doc-block" data-level="2" id="audio">
-      <h2>四种音频模式</h2>
-      <p>通过 <code>mode</code> 与 <code>audio</code> 组合，可以覆盖大多数接入情况。切换音源使用 <code>setAudio()</code>，传 <code>null</code> 回到空闲。</p>
+      <h2>音频驱动方式</h2>
+      <p>
+        通过 <code>mode</code> 与 <code>audio</code> 组合，可以覆盖空闲、麦克风、网页声音、媒体元素、已有分析节点和本地文件等场景。
+        运行中切换音源用 <code>setAudio()</code>，传 <code>null</code> 回到空闲。
+      </p>
       <div class="doc-subblocks">
 
         <div class="doc-block" data-level="3" id="audio-idle">
@@ -365,8 +417,37 @@ const timer = setInterval(function () {
           </div>
         </div>
 
+        <div class="doc-block" data-level="3" id="audio-system">
+          <h3>3. 网页声音（标签页 / 系统音频）</h3>
+          <p>用 <code>getDisplayMedia</code> 让用户选择共享某个标签页或窗口，并勾选“分享音频”。只保留音轨，视频轨立即停止。</p>
+          <pre><code>async function mountSystemAudio(canvas) {
+  const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  const audioTracks = display.getAudioTracks();
+  display.getVideoTracks().forEach(track =&gt; track.stop());
+
+  if (!audioTracks.length) {
+    display.getTracks().forEach(track =&gt; track.stop());
+    throw new Error('没有捕获到音频，请在弹窗中勾选“分享音频”');
+  }
+
+  const stream = new MediaStream(audioTracks);
+  const inst = WaveSDK.mount(canvas, {
+    config: './wave-config.json',
+    part: 'live',
+    mode: 'audio',
+    audio: stream
+  });
+
+  await inst.ready;
+  return { inst, stream };
+}</code></pre>
+          <div class="note warn">
+            <b>注意：</b>Chrome 必须同时请求 <code>video: true</code> 才会弹出共享选择框；部分系统/浏览器不支持标签页音频，捕获不到音轨时应降级为空闲波形。
+          </div>
+        </div>
+
         <div class="doc-block" data-level="3" id="audio-element">
-          <h3>3. audio 元素</h3>
+          <h3>4. audio 元素</h3>
           <p>已有 <code>&lt;audio&gt;</code> 或 <code>new Audio()</code> 时，直接把元素传给 SDK。播放仍由你控制。</p>
           <pre><code>const audioEl = new Audio('./voice.mp3');
 audioEl.loop = true;
@@ -391,7 +472,7 @@ button.addEventListener('click', function () {
         </div>
 
         <div class="doc-block" data-level="3" id="audio-analyser">
-          <h3>4. 已有 AnalyserNode</h3>
+          <h3>5. 已有 AnalyserNode</h3>
           <p>项目里已经搭好音频图时，直接把现成的 <code>AnalyserNode</code> 传进去，避免重复创建上下文。</p>
           <pre><code>const audioCtx = new AudioContext();
 const analyser = audioCtx.createAnalyser();
@@ -412,6 +493,43 @@ const inst = WaveSDK.mount('#wave', {
           </p>
           <div class="note warn">
             <b>自动播放：</b>大多数浏览器要求 <code>AudioContext</code> 在用户手势后 <code>resume()</code>，否则频谱会停在一条直线上。
+          </div>
+        </div>
+
+        <div class="doc-block" data-level="3" id="audio-file">
+          <h3>6. 本地音频文件</h3>
+          <p>用户选择文件后，用 <code>URL.createObjectURL</code> 生成地址；为了能同时出声并分析，建议自己建一条 AnalyserNode 再传给 SDK。</p>
+          <pre><code>async function playFile(file) {
+  const url = URL.createObjectURL(file);
+  const audioEl = new Audio(url);
+  audioEl.loop = true;
+
+  const ctx = new AudioContext();
+  const source = ctx.createMediaElementSource(audioEl);
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  source.connect(analyser);
+  analyser.connect(ctx.destination);   // 保留原声输出
+
+  const inst = WaveSDK.mount('#wave', {
+    config: './wave-config.json',
+    part: 'live',
+    mode: 'audio',
+    audio: analyser                  // 传 AnalyserNode，避免重复创建媒体节点
+  });
+
+  await inst.ready;
+  await audioEl.play();              // 需要用户手势触发
+
+  return function stop() {
+    audioEl.pause();
+    URL.revokeObjectURL(url);
+    inst.setAudio(null);
+    ctx.close();
+  };
+}</code></pre>
+          <div class="note">
+            同一个 media 元素不要重复调用 <code>createMediaElementSource</code>；如果页面已有音频分析链，直接复用现有 <code>AnalyserNode</code>。
           </div>
         </div>
 

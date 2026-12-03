@@ -64,7 +64,8 @@ inst.destroy();
 WaveSDK.defaults;               // { live, history }
 ```
 
-- live 接入麦克风、`<audio>` 元素或已有 `AnalyserNode` 的方式，见文档的「四种音频模式」。
+- 一个实例只画一种波形：`part: 'live'` 或 `'history'`；SDK 不生成任何按钮/外框，可直接放进任意有宽高的容器（卡片、弹窗、聊天气泡）。示例见 `examples/embed.html`。
+- live 支持麦克风、网页声音（`getDisplayMedia`）、`<audio>` 元素、本地音频文件或已有 `AnalyserNode`，见文档「音频驱动方式」。
 - history 由业务代码按时间调用 `pushHistory(value)` 驱动，适合音量、电平或任意监控指标。
 
 ## 配置导出
@@ -73,6 +74,7 @@ WaveSDK.defaults;               // { live, history }
 2. 点击「保存」写入 `output/wave-config-YYYYMMDD-HHmmss.json`，或点击「复制」拿到 JSON；
 3. 把文件放到项目里（例如 `wave-config.json`），挂载时通过 `config` 传入即可。
 4. 想先在本地验证：`npm start` 后打开 `http://localhost:4322/examples/sdk-demo.html`，可下拉选择已保存的配置、选择本地 JSON，或直接把导出的文件拖进页面。
+5. 无按钮的单波形嵌入对照示例：`http://localhost:4322/examples/embed.html`。
 
 ```json
 {
@@ -96,7 +98,8 @@ wave-editor/                    # 仓库根目录
 │  ├─ wave-sdk.js              # 零依赖 UMD SDK（浏览器全局 WaveSDK）
 │  └─ sample-config.json       # 示例配置
 ├─ examples/
-│  └─ sdk-demo.html            # SDK 演示页
+│  ├─ embed.html               # 无按钮的单波形嵌入示例
+│  └─ sdk-demo.html            # SDK 演示页（麦克风/网页声音/音频文件）
 ├─ site/                       # 项目主页与文档（静态站点）
 │  ├─ index.html
 │  ├─ docs.html

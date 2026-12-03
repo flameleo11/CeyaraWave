@@ -22,7 +22,8 @@
 - [主页](https://flameleo11.github.io/wave-editor/site/)：特性、实时预览、快速接入
 - [SDK](https://flameleo11.github.io/wave-editor/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
 - [示例配置](https://flameleo11.github.io/wave-editor/sdk/sample-config.json)：`sdk/sample-config.json`
-- [SDK 演示页](https://flameleo11.github.io/wave-editor/examples/sdk-demo.html)：`examples/sdk-demo.html`
+- [SDK 演示页](https://flameleo11.github.io/wave-editor/examples/sdk-demo.html)：`examples/sdk-demo.html`（空闲 / 麦克风 / 网页声音 / 音频文件）
+- [单波形嵌入示例](https://flameleo11.github.io/wave-editor/examples/embed.html)：`examples/embed.html`（无按钮，嵌入任意容器）
 - [llms.txt](https://flameleo11.github.io/wave-editor/site/llms.txt)
 - [humans.txt](https://flameleo11.github.io/wave-editor/site/humans.txt)
 
@@ -80,9 +81,15 @@ WaveSDK.defaults;               // { live, history }
 
 ```html
 <script src="./sdk/wave-sdk.js"></script>
-<canvas id="wave" style="width:100%;height:180px"></canvas>
-<script>WaveSDK.mount('#wave', { config: './wave-config.json' });</script>
+<!-- 单波形：容器有宽高即可，SDK 不生成任何按钮或外框 -->
+<div id="wave" style="height:170px"></div>
+<script>
+  WaveSDK.mount('#wave', { config: './wave-config.json', part: 'live' });
+</script>
 ```
+
+音频驱动：`audio` 可传 `MediaStream`（麦克风 / `getDisplayMedia` 网页声音）、`HTMLMediaElement`、
+本地文件生成的 `AnalyserNode`，或已有 `AnalyserNode`。运行中调用 `inst.setAudio(source)` 切换，传 `null` 回到空闲。
 
 ## 本地运行
 

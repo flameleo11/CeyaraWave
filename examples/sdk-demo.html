@@ -86,13 +86,16 @@
     .canvas-wrap.history { height: 165px; }
     footer { margin-top: 22px; font-size: 12px; line-height: 1.8; color: var(--muted); }
     code { padding: 1px 6px; border-radius: 6px; background: rgba(148, 163, 184, 0.14); color: #cfe4ff; }
+    @media (max-width: 720px) {
+      .status { text-align: left; min-width: 0; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>Wave SDK 演示</h1>
-      <p class="sub">同一份 <code>sample-config.json</code>，上为实时波形，下为历史波形。</p>
+      <p class="sub">同一份配置，上为实时波形，下为历史波形；可切换空闲、麦克风、网页声音、本地音频文件。</p>
     </div>
     <div class="controls">
       <select id="configSelect" title="加载 output/ 目录里保存的配置">
@@ -102,6 +105,9 @@
       <input type="file" id="fileInput" accept=".json,application/json" hidden />
       <button type="button" id="idleBtn" class="on">空闲</button>
       <button type="button" id="micBtn">麦克风</button>
+      <button type="button" id="sysBtn">网页声音</button>
+      <button type="button" id="audioFileBtn">音频文件</button>
+      <input type="file" id="audioInput" accept="audio/*" hidden />
       <div class="status" id="status">准备中…</div>
     </div>
   </header>
@@ -125,10 +131,9 @@
   </main>
 
   <footer>
-    运行方式：在项目目录执行本地静态服务后打开本页（例如 <code>npx serve .</code>），
-    直接双击打开时浏览器会因跨域策略拒绝读取示例 JSON。<br />
-    也可以点「选择配置 JSON…」或把编辑器导出的配置文件直接拖进页面；
-    通过本项目服务打开时，下拉框还会列出 <code>output/</code> 里保存的配置。
+    运行方式：在项目目录执行 <code>npm start</code> 后打开本页，直接双击打开时浏览器会因跨域策略拒绝读取示例 JSON。<br />
+    也可以点「选择配置 JSON…」或把编辑器导出的配置文件直接拖进页面；通过本项目服务打开时，下拉框还会列出 <code>output/</code> 里保存的配置。<br />
+    「网页声音」需要选择共享标签页或窗口，并勾选“分享音频”；「音频文件」支持 mp3 / wav / ogg 等浏览器可播放格式。
   </footer>
 
   <script src="../sdk/wave-sdk.js"></script>
@@ -137,45 +142,55 @@
       var CONFIG_URL = '../sdk/sample-config.json';
       var idleBtn = document.getElementById('idleBtn');
       var micBtn = document.getElementById('micBtn');
+      var sysBtn = document.getElementById('sysBtn');
+      var audioFileBtn = document.getElementById('audioFileBtn');
+      var audioInput = document.getElementById('audioInput');
       var statusEl = document.getElementById('status');
+      var configSelect = document.getElementById('configSelect');
+      var fileBtn = document.getElementById('fileBtn');
+      var fileInput = document.getElementById('fileInput');
 
-      var stream = null;
-      var audioCtx = null;
-      var sourceNode = null;
-      var analyser = null;
+      var live = WaveSDK.mount('#liveWrap', { config: CONFIG_URL, part: 'live', mode: 'idle' });
+      var hist = WaveSDK.mount('#histWrap', { config: CONFIG_URL, part: 'history', mode: 'idle' });
+
+      var activeMode = 'idle';
+      var session = null;   // { ctx, analyser, sourceNode, stream, element, objectUrl }
       var busy = false;
+      var configName = 'sample-config.json';
 
       function setStatus(text, isError) {
         statusEl.textContent = text;
         statusEl.classList.toggle('err', Boolean(isError));
       }
 
-      function setButtons(activeMode) {
-        idleBtn.classList.toggle('on', activeMode === 'idle');
-        micBtn.classList.toggle('on', activeMode === 'audio');
+      function modeLabel(mode) {
+        return { idle: '空闲', mic: '麦克风', system: '网页声音', file: '音频文件' }[mode] || mode;
       }
 
-      var live = WaveSDK.mount('#liveWrap', {
-        config: CONFIG_URL,
-        part: 'live',
-        mode: 'idle'
-      });
-      var hist = WaveSDK.mount('#histWrap', {
-        config: CONFIG_URL,
-        part: 'history',
-        mode: 'idle'
-      });
+      function setActive(mode) {
+        activeMode = mode;
+        [idleBtn, micBtn, sysBtn, audioFileBtn].forEach(function (btn) {
+          btn.classList.toggle('on', btn.dataset.mode === mode);
+        });
+      }
 
-      var configSelect = document.getElementById('configSelect');
-      var fileBtn = document.getElementById('fileBtn');
-      var fileInput = document.getElementById('fileInput');
+      idleBtn.dataset.mode = 'idle';
+      micBtn.dataset.mode = 'mic';
+      sysBtn.dataset.mode = 'system';
+      audioFileBtn.dataset.mode = 'file';
+
+      function reportLoaded() {
+        setStatus('已加载 ' + configName + ' · ' + modeLabel(activeMode));
+      }
 
       function applyConfig(config, name) {
+        configName = name;
         live.setConfig(config);
         hist.setConfig(config);
-        setStatus('已加载 ' + name + (micBtn.classList.contains('on') ? ' · 麦克风' : ' · 空闲'));
+        reportLoaded();
       }
 
+      // ---------- 配置加载 ----------
       Promise.all([live.ready, hist.ready]).then(function () {
         if (live.lastError && live.lastError()) {
           setStatus('配置加载失败：请通过本地服务打开', true);
@@ -184,76 +199,6 @@
         setStatus('已加载 sample-config.json · 空闲');
       });
 
-      async function startMic() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('当前浏览器不支持 getUserMedia');
-        }
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-        });
-        sourceNode = audioCtx.createMediaStreamSource(stream);
-        analyser = audioCtx.createAnalyser();
-        sourceNode.connect(analyser); // 不接 destination，避免麦克风回授啸叫
-        if (audioCtx.state === 'suspended') await audioCtx.resume();
-        live.setAudio(analyser);
-        hist.setAudio(analyser);
-      }
-
-      function stopMic() {
-        live.setAudio(null);
-        hist.setAudio(null);
-        if (sourceNode) {
-          try { sourceNode.disconnect(); } catch (e) { /* 忽略 */ }
-          sourceNode = null;
-        }
-        if (stream) {
-          stream.getTracks().forEach(function (track) { track.stop(); });
-          stream = null;
-        }
-        if (audioCtx) {
-          audioCtx.close().catch(function () { /* 忽略 */ });
-          audioCtx = null;
-        }
-        analyser = null;
-      }
-
-      async function switchMode(nextMode) {
-        if (busy) return;
-        busy = true;
-        idleBtn.disabled = true;
-        micBtn.disabled = true;
-        try {
-          if (nextMode === 'audio') {
-            setStatus('正在请求麦克风权限…');
-            await startMic();
-            setButtons('audio');
-            setStatus('麦克风驱动中');
-          } else {
-            stopMic();
-            setButtons('idle');
-            setStatus('空闲模式');
-          }
-        } catch (err) {
-          stopMic();
-          setButtons('idle');
-          setStatus('麦克风不可用：' + (err && err.message ? err.message : err), true);
-        } finally {
-          busy = false;
-          idleBtn.disabled = false;
-          micBtn.disabled = false;
-        }
-      }
-
-      idleBtn.addEventListener('click', function () {
-        switchMode('idle');
-      });
-
-      micBtn.addEventListener('click', function () {
-        switchMode(micBtn.classList.contains('on') ? 'idle' : 'audio');
-      });
-
-      // 列出 output/ 里保存的配置（仅通过本项目服务打开时可用）
       fetch('/api/wave-configs')
         .then(function (res) { return res.ok ? res.json() : null; })
         .then(function (data) {
@@ -283,7 +228,7 @@
         }
       });
 
-      async function loadLocalFile(file) {
+      async function loadLocalConfig(file) {
         if (!file) return;
         try {
           var cfg = JSON.parse(await file.text());
@@ -294,12 +239,9 @@
         }
       }
 
-      fileBtn.addEventListener('click', function () {
-        fileInput.click();
-      });
-
+      fileBtn.addEventListener('click', function () { fileInput.click(); });
       fileInput.addEventListener('change', function () {
-        loadLocalFile(fileInput.files && fileInput.files[0]);
+        loadLocalConfig(fileInput.files && fileInput.files[0]);
         fileInput.value = '';
       });
 
@@ -309,20 +251,165 @@
           document.body.classList.add('dragging');
         }
       });
-
       document.addEventListener('dragleave', function (e) {
         if (!e.relatedTarget) document.body.classList.remove('dragging');
       });
-
       document.addEventListener('drop', function (e) {
         if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
         e.preventDefault();
         document.body.classList.remove('dragging');
-        loadLocalFile(e.dataTransfer.files[0]);
+        loadLocalConfig(e.dataTransfer.files[0]);
+      });
+
+      // ---------- 音频源 ----------
+      function teardownAudio() {
+        live.setAudio(null);
+        hist.setAudio(null);
+        if (!session) return;
+        if (session.element) {
+          try { session.element.pause(); } catch (e) { /* 忽略 */ }
+        }
+        if (session.objectUrl) {
+          try { URL.revokeObjectURL(session.objectUrl); } catch (e) { /* 忽略 */ }
+        }
+        if (session.sourceNode) {
+          try { session.sourceNode.disconnect(); } catch (e) { /* 忽略 */ }
+        }
+        if (session.stream) {
+          session.stream.getTracks().forEach(function (track) { track.stop(); });
+        }
+        if (session.ctx) {
+          session.ctx.close().catch(function () { /* 忽略 */ });
+        }
+        session = null;
+      }
+
+      function connectAnalyser(ctx, node) {
+        var analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        node.connect(analyser);
+        session = { ctx: ctx, analyser: analyser, sourceNode: node };
+        live.setAudio(analyser);
+        hist.setAudio(analyser);
+      }
+
+      async function activateMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('当前浏览器不支持 getUserMedia');
+        }
+        var stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var source = ctx.createMediaStreamSource(stream);
+        connectAnalyser(ctx, source);
+        session.stream = stream;   // 不接 destination，避免回授啸叫
+        if (ctx.state === 'suspended') await ctx.resume();
+      }
+
+      async function activateSystemAudio() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          throw new Error('当前浏览器不支持 getDisplayMedia');
+        }
+        var display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        var audioTracks = display.getAudioTracks();
+        // 只保留音轨，视频轨立即停止，节省资源
+        display.getVideoTracks().forEach(function (track) { track.stop(); });
+        if (!audioTracks.length) {
+          display.getTracks().forEach(function (track) { track.stop(); });
+          throw new Error('没有捕获到音频，请在弹窗中勾选“分享音频”');
+        }
+        var stream = new MediaStream(audioTracks);
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var source = ctx.createMediaStreamSource(stream);
+        connectAnalyser(ctx, source);
+        session.stream = stream;
+        if (ctx.state === 'suspended') await ctx.resume();
+      }
+
+      async function activateFile(file) {
+        if (!file) throw new Error('没有选择音频文件');
+        var url = URL.createObjectURL(file);
+        var element = new Audio();
+        element.src = url;
+        element.loop = true;
+        element.crossOrigin = 'anonymous';
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var source = ctx.createMediaElementSource(element);
+        var analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        analyser.connect(ctx.destination);   // 保留原声输出
+        session = { ctx: ctx, analyser: analyser, sourceNode: source, element: element, objectUrl: url };
+        live.setAudio(analyser);
+        hist.setAudio(analyser);
+        await element.play();
+        if (ctx.state === 'suspended') await ctx.resume();
+        return file.name;
+      }
+
+      async function switchMode(nextMode, file) {
+        if (busy) return;
+        busy = true;
+        [idleBtn, micBtn, sysBtn, audioFileBtn].forEach(function (btn) { btn.disabled = true; });
+        try {
+          teardownAudio();
+          if (nextMode === 'idle') {
+            setActive('idle');
+            reportLoaded();
+          } else if (nextMode === 'mic') {
+            setStatus('正在请求麦克风权限…');
+            await activateMic();
+            setActive('mic');
+            setStatus('麦克风驱动中 · ' + configName);
+          } else if (nextMode === 'system') {
+            setStatus('请选择要共享音频的标签页或窗口…');
+            await activateSystemAudio();
+            setActive('system');
+            setStatus('网页声音驱动中 · ' + configName);
+          } else if (nextMode === 'file') {
+            var name = await activateFile(file);
+            setActive('file');
+            setStatus('音频文件：' + name + ' · ' + configName);
+          }
+        } catch (err) {
+          teardownAudio();
+          setActive('idle');
+          setStatus('音频不可用：' + (err && err.message ? err.message : err), true);
+        } finally {
+          busy = false;
+          [idleBtn, micBtn, sysBtn, audioFileBtn].forEach(function (btn) { btn.disabled = false; });
+        }
+      }
+
+      idleBtn.addEventListener('click', function () {
+        switchMode('idle');
+      });
+
+      micBtn.addEventListener('click', function () {
+        switchMode(activeMode === 'mic' ? 'idle' : 'mic');
+      });
+
+      sysBtn.addEventListener('click', function () {
+        switchMode(activeMode === 'system' ? 'idle' : 'system');
+      });
+
+      audioFileBtn.addEventListener('click', function () {
+        if (activeMode === 'file') {
+          switchMode('idle');
+        } else {
+          audioInput.click();
+        }
+      });
+
+      audioInput.addEventListener('change', function () {
+        var file = audioInput.files && audioInput.files[0];
+        audioInput.value = '';
+        if (file) switchMode('file', file);
       });
 
       window.addEventListener('beforeunload', function () {
-        stopMic();
+        teardownAudio();
         live.destroy();
         hist.destroy();
       });
