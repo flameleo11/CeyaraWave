@@ -1,6 +1,6 @@
 /*!
- * wave-sdk.js — 音波渲染 SDK（零依赖，UMD）
- * 读取 wave-editor 导出的配置（{ live, history, savedAt }），在任意页面渲染同款波形。
+ * CeyaraWave WaveSDK — 音波渲染 SDK（零依赖，UMD）
+ * 读取 CeyaraWave 编辑器导出的配置（{ live, history, savedAt }），在任意页面渲染同款波形。
  * 浏览器：window.WaveSDK；CommonJS：module.exports。
  *
  * Copyright 2026 flameleo11

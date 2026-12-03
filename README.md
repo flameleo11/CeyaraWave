@@ -1,4 +1,4 @@
-# Wake Wave · 唤醒语音波形编辑器
+# CeyaraWave · 唤醒语音波形编辑器
 
 一个可离线运行的浏览器波形调试工具：上方实时显示音源的频谱柱状波形，下方以滚动方式回放最近的包络历史。
 右侧面板可实时调参，满意后导出 JSON 配置，再用零依赖的 **WaveSDK** 接入任意网页。
@@ -102,7 +102,7 @@ WaveSDK.defaults;               // { live, history }
 ## 目录结构
 
 ```
-wave-editor/                    # 仓库根目录
+CeyaraWave/                    # 仓库根目录（本地目录 tools/wave-editor）
 ├─ index.html                  # 编辑器（界面、绘制、交互）
 ├─ server.js                   # 零依赖静态服务 + 配置/音频接口
 ├─ package.json                # npm start / homepage

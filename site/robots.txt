@@ -1,4 +1,4 @@
-# robots.txt · Wake Wave
+# robots.txt · CeyaraWave
 # https://flameleo11.github.io/CeyaraWave/site/
 
 User-agent: *
