@@ -107,7 +107,7 @@
   var BOOL_LIVE = ['logFreq', 'useMax', 'peaks', 'reflection', 'mirror', 'grid', 'padZero', 'padZeroFade'];
   var BOOL_HIST = ['grid', 'marks', 'idleBeat', 'padZero', 'padZeroFade', 'glow'];
   var NUM_OVERLAY = {
-    opacity: [0.05, 1], width: [40, 2000], height: [30, 1200], x: [-4000, 4000], y: [-4000, 4000]
+    opacity: [0, 1], width: [40, 2000], height: [30, 1200], x: [-4000, 4000], y: [-4000, 4000]
   };
   var BOOL_OVERLAY = ['floating', 'draggable', 'locked', 'transparent'];
 
