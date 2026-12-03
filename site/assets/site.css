@@ -167,24 +167,27 @@ kbd {
   color: var(--text);
 }
 
-.brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
-  display: grid;
-  place-items: center;
-  color: #05121f;
-  font-size: 13px;
-  font-weight: 800;
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: normal;
+  min-width: 0;
 }
 
 .brand small {
   color: var(--muted);
   font-weight: 400;
-  font-size: 12px;
-  margin-left: 2px;
+  font-size: 11px;
+  letter-spacing: 0;
 }
 
 .nav-links {
