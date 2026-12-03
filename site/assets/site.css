@@ -385,6 +385,16 @@ kbd {
   text-shadow: 0 0 26px rgba(56, 189, 248, 0.45);
 }
 
+.section-head h2 .hl {
+  color: var(--accent);
+  text-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+
+.section-head h2 .hl-green {
+  color: #4ade80;
+  text-shadow: 0 0 22px rgba(74, 222, 128, 0.35);
+}
+
 .hero-lead {
   max-width: 560px;
   color: var(--text-dim);

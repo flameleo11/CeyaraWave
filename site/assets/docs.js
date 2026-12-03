@@ -498,14 +498,13 @@
         playing.then(function () {
           window.setTimeout(unmute, 120);
         }).catch(function () {
-          setStatus("点击「演示语音」开始播放", true);
+          setStatus("点击或滚动页面开始演示语音", true);
           unmute();
         });
       } else {
         window.setTimeout(unmute, 120);
       }
       var attach = function () {
-        demoAudio.muted = false;
         live.setAudio(demoAnalyser);
         history.setAudio(demoAnalyser);
         setActive("demo");
@@ -515,8 +514,9 @@
       if (demoCtx.state === "running") {
         attach();
       } else {
+        setStatus("点击或滚动页面开始演示语音");
         demoCtx.resume().then(attach).catch(function () {
-          setStatus("点击或滚动页面开始演示语音");
+          setStatus("点击或滚动页面开始演示语音", true);
         });
       }
     }
@@ -649,17 +649,23 @@
       });
     }
 
-    // 静音自动播放通常被允许；若音频上下文仍被挂起，等第一次交互后再恢复
+    // 静音自动播放通常被允许；若被策略拦截，等第一次交互后恢复播放
     var resumeOnGesture = function () {
-      if (demoCtx && demoCtx.state === "suspended") {
-        demoCtx.resume().then(function () {
-          if (mode === "demo" && demoAnalyser) {
-            demoAudio.muted = false;
-            live.setAudio(demoAnalyser);
-            history.setAudio(demoAnalyser);
-            setStatus("演示语音 · 静音播放");
+      var afterResume = function () {
+        if (mode === "demo" && demoAnalyser && demoAudio) {
+          demoAudio.muted = false;
+          if (demoAudio.paused) {
+            demoAudio.play().catch(function () { /* 忽略 */ });
           }
-        }).catch(function () { /* 忽略 */ });
+          live.setAudio(demoAnalyser);
+          history.setAudio(demoAnalyser);
+          setStatus("演示语音 · 静音播放");
+        }
+      };
+      if (demoCtx && demoCtx.state === "suspended") {
+        demoCtx.resume().then(afterResume).catch(function () { /* 忽略 */ });
+      } else {
+        afterResume();
       }
       ["pointerdown", "wheel", "keydown", "touchstart"].forEach(function (evt) {
         document.removeEventListener(evt, resumeOnGesture);
