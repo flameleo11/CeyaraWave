@@ -235,6 +235,21 @@
     color: var(--accent);
   }
   .ctrl input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .ctrl select {
+    padding: 4px 6px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 7px;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .ctrl select:hover { border-color: rgba(56, 189, 248, 0.55); }
+  html[data-theme="light"] .ctrl select {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.16);
+  }
   .ctrl.disabled { opacity: 0.42; }
   .btn-row { display: flex; gap: 8px; margin-top: 12px; }
   .btn-row button {
@@ -267,6 +282,48 @@
   }
   .foot a { color: var(--accent); text-decoration: none; }
   .foot a:hover { text-decoration: underline; }
+  /* 背景接入说明：给透明悬浮波形提供真实内容铺垫 */
+  .doc {
+    width: min(720px, 100%);
+    margin-top: 40px;
+  }
+  .doc h2 {
+    margin: 28px 0 8px;
+    font-size: 17px;
+    letter-spacing: 0.01em;
+  }
+  .doc h2:first-child { margin-top: 0; }
+  .doc p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+  .doc pre {
+    margin: 0 0 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #07101f;
+    color: #cfe2f7;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    overflow-x: auto;
+    tab-size: 2;
+  }
+  .doc pre code {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+  html[data-theme="light"] .doc pre {
+    background: #0f1b2d;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #dbe7f6;
+  }
   code {
     padding: 1px 5px;
     border-radius: 5px;
@@ -291,6 +348,45 @@
 
   <div class="home" id="waveHome"><span>悬浮关闭时，波形回到这里</span></div>
 
+  <section class="doc">
+    <h2>快速接入</h2>
+    <p>引入一个脚本，给一个容器，调用 <code>WaveSDK.mount</code>，就能复用编辑器里调好的波形。</p>
+    <pre><code>&lt;div id="wave" style="width: 380px; height: 170px;"&gt;&lt;/div&gt;
+&lt;script src="./wave-sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  WaveSDK.mount('#wave', {
+    config: './wave-config.json',  // 编辑器「导出配置」得到的 JSON
+    part: 'live',                  // live 实时波形 | history 历史波形
+    mode: 'idle'                   // idle 空闲装饰 | audio 跟随音频
+  });
+&lt;/script&gt;</code></pre>
+
+    <h2>配置不同的选项，激活不同的效果</h2>
+    <p><code>overlay</code> 决定它是不是桌面挂件：</p>
+    <pre><code>overlay: {
+  floating: true,     // 脱离文档流，固定在屏幕坐标
+  draggable: true,    // 按住波形即可拖动
+  locked: false,      // 锁定位置（优先于拖拽）
+  transparent: true,  // 不画底板，波形与页面背景融合
+  opacity: 0.9,
+  width: 380,
+  height: 170,
+  x: 120,
+  y: 460
+}</code></pre>
+
+    <h2>实时 / 历史两种波形</h2>
+    <p>同一份配置里同时保存了 <code>live</code> 与 <code>history</code>，切换 <code>part</code> 就能换风格：</p>
+    <pre><code>history: {
+  type: 'ecg',         // ecg | wave | bars | area | mirror | dots | line
+  color: '#4ade80',    // 绿色 ECG
+  speed: 180,
+  gain: 2.4,
+  glow: true
+}</code></pre>
+    <p>音频接入时把 <code>mode</code> 设为 <code>audio</code>，再通过 <code>audio</code> 传入麦克风、<code>Audio</code> 元素或 <code>AnalyserNode</code>。</p>
+  </section>
+
   <div class="foot">
     返回 <a href="./sdk-demo.html">音频接入演示</a> ·
     <a href="./embed.html">单波形嵌入</a> ·
@@ -308,6 +404,13 @@
   <p class="sub">拖拽只在「悬浮」开启时生效；「锁定」优先于拖拽。</p>
 
   <label class="ctrl">
+    <span>波形样式</span>
+    <select id="waveStyle">
+      <option value="live">实时柱状</option>
+      <option value="history">历史 ECG（绿）</option>
+    </select>
+  </label>
+  <label class="ctrl">
     <span>悬浮模式</span>
     <input type="checkbox" id="floating" checked />
   </label>
@@ -321,7 +424,7 @@
   </label>
   <label class="ctrl">
     <span>透明背景</span>
-    <input type="checkbox" id="transparent" />
+    <input type="checkbox" id="transparent" checked />
   </label>
   <label class="ctrl">
     <span>隐藏外框</span>
@@ -380,7 +483,7 @@
     floating: true,
     draggable: true,
     locked: false,
-    transparent: false,
+    transparent: true,
     opacity: 0.9,
     width: 380,
     height: 170,
@@ -390,11 +493,13 @@
 
   var wave = null;
   var waveCanvas = null;
+  var demoConfig = null;
   var hidden = false;
   var frameOff = false;
   var transparentBeforeFrame = false;
 
   var ui = {
+    style: document.getElementById('waveStyle'),
     floating: document.getElementById('floating'),
     draggable: document.getElementById('draggable'),
     locked: document.getElementById('locked'),
@@ -469,6 +574,9 @@
   }
 
   function bindUi() {
+    ui.style.addEventListener('change', function () {
+      mountWave(ui.style.value === 'history' ? 'history' : 'live');
+    });
     ui.floating.addEventListener('change', function () {
       wave.setFloating(ui.floating.checked);
       render();
@@ -511,22 +619,30 @@
     });
   }
 
-  function boot(config) {
-    wave = WaveSDK.mount('#waveHome', {
-      config: config,
-      part: 'live',
-      mode: 'idle',
-      overlay: INIT
-    });
-    // 给悬浮画布一点边界与投影，便于在复杂页面背景上辨认
-    var cv = document.querySelector('#waveHome canvas') || document.querySelector('body > canvas');
-    if (cv) {
-      waveCanvas = cv;
-      applyFrame();
+  // 切换波形样式（live / history）时重建实例，保留当前悬浮状态
+  function mountWave(part) {
+    var overlay = wave ? wave.getOverlay() : INIT;
+    if (wave) {
+      wave.destroy();
+      wave = null;
     }
-    bindUi();
+    wave = WaveSDK.mount('#waveHome', {
+      config: demoConfig,
+      part: part,
+      mode: 'idle',
+      overlay: overlay
+    });
+    waveCanvas = document.querySelector('#waveHome canvas') || document.querySelector('body > canvas');
+    applyFrame();
+    if (waveCanvas && hidden) waveCanvas.style.display = 'none';
     wave.ready.then(render);
     render();
+  }
+
+  function boot(config) {
+    demoConfig = config;
+    mountWave('live');
+    bindUi();
   }
 
   // 演示里把空闲幅度与网格调明显一些，方便观察透明度与悬浮效果
@@ -542,10 +658,14 @@
       live.grid = true;
       live.padZero = true;
       live.glow = Math.max(16, Number(live.glow) || 0);
-      boot({ live: live, history: cfg.history || {}, savedAt: cfg.savedAt });
+      // 演示页开启动画心跳，切到历史波形时能看到绿色 ECG 起伏
+      var history = Object.assign({}, cfg.history || {});
+      history.idleBeat = true;
+      history.gain = Math.max(3.6, Number(history.gain) || 0);
+      boot({ live: live, history: history, savedAt: cfg.savedAt });
     })
     .catch(function () {
-      boot({ live: { idle: 0.45, grid: true }, history: {} });
+      boot({ live: { idle: 0.45, grid: true }, history: { idleBeat: true } });
     });
 </script>
 </body>
