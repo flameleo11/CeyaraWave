@@ -287,6 +287,7 @@
     width: min(720px, 100%);
     margin-top: 40px;
   }
+  .doc.is-hidden { display: none; }
   .doc h2 {
     margin: 28px 0 8px;
     font-size: 17px;
@@ -348,7 +349,7 @@
 
   <div class="home" id="waveHome"><span>悬浮关闭时，波形回到这里</span></div>
 
-  <section class="doc">
+  <section class="doc is-hidden" id="docSection">
     <h2>快速接入</h2>
     <p>引入一个脚本，给一个容器，调用 <code>WaveSDK.mount</code>，就能复用编辑器里调好的波形。</p>
     <pre><code>&lt;div id="wave" style="width: 380px; height: 170px;"&gt;&lt;/div&gt;
@@ -435,6 +436,10 @@
     <input type="checkbox" id="hideWidget" />
   </label>
   <label class="ctrl">
+    <span>背景说明</span>
+    <input type="checkbox" id="showDoc" />
+  </label>
+  <label class="ctrl">
     <span>不透明度</span>
     <span>
       <input type="range" id="opacity" min="20" max="100" step="1" value="90" />
@@ -506,6 +511,7 @@
     transparent: document.getElementById('transparent'),
     frameHidden: document.getElementById('frameHidden'),
     hideWidget: document.getElementById('hideWidget'),
+    showDoc: document.getElementById('showDoc'),
     opacity: document.getElementById('opacity'),
     opacityVal: document.getElementById('opacityVal'),
     dragRow: document.getElementById('dragRow'),
@@ -598,6 +604,10 @@
     });
     ui.hideWidget.addEventListener('change', function () {
       setHidden(ui.hideWidget.checked);
+    });
+    // 背景说明默认隐藏，可按需显示
+    ui.showDoc.addEventListener('change', function () {
+      document.getElementById('docSection').classList.toggle('is-hidden', !ui.showDoc.checked);
     });
     ui.opacity.addEventListener('input', function () {
       wave.setOpacity(Number(ui.opacity.value) / 100);
