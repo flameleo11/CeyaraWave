@@ -1,0 +1,15 @@
+# 依赖
+node_modules/
+
+# 保存的配置（个人调试数据）
+output/*
+!output/.gitkeep
+
+# 测试音频（版权/体积原因不入库）
+audio/*
+!audio/.gitkeep
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,2818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>波形编辑器 · 唤醒动效调试</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel-2: #111a2c;
+    --line: #1e2b42;
+    --text: #d7e3f4;
+    --muted: #7c8ba3;
+    --accent: #38bdf8;
+    --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 20% -10%, #132038 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    height: 100vh;
+  }
+
+  /* ---------- 左侧舞台 ---------- */
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px 18px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    margin-right: 6px;
+  }
+  .title small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-top: 2px;
+  }
+  button {
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  button:hover { background: rgba(56, 189, 248, .14); border-color: rgba(56, 189, 248, .45); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    border-color: transparent;
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button.on {
+    background: rgba(74, 222, 128, .16);
+    border-color: rgba(74, 222, 128, .55);
+    color: #bbf7d0;
+  }
+  .spacer { flex: 1; }
+  .badge {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge b { color: var(--accent); font-weight: 600; }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1.35;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #05080f;
+    box-shadow: inset 0 0 60px rgba(56, 189, 248, .05);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* 历史波形对比框 */
+  .history-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+  .history-head .hlabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: #9fb2c9;
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  .history-head .hsub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    padding: 4px 9px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--line);
+    color: #97a8bf;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: rgba(56, 189, 248, .45); color: #cfe8ff; }
+  .chip.on {
+    background: rgba(56, 189, 248, .16);
+    border-color: rgba(56, 189, 248, .6);
+    color: #d8efff;
+  }
+  .history-wrap {
+    flex: 1;
+    min-height: 150px;
+    border-color: #1a2b22;
+    box-shadow: inset 0 0 50px rgba(74, 222, 128, .04);
+  }
+  .history-tag {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+    font-size: 10px;
+    color: rgba(148, 163, 184, .8);
+    letter-spacing: .5px;
+    pointer-events: none;
+  }
+
+  .status-pill {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: rgba(226, 240, 255, .95);
+    background: rgba(8, 15, 30, .72);
+    border: 1px solid rgba(255, 255, 255, .14);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+  }
+  .status-pill.show { opacity: 1; transform: translateX(-50%) translateY(2px); }
+  .status-pill .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #94a3b8;
+  }
+  .status-pill.listening .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: blink 1s infinite; }
+  .status-pill.thinking .dot { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation: blink .7s infinite; }
+
+  .meter {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .meter .track {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+  .meter .fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #6366f1);
+    transition: width .08s linear;
+  }
+  .meter .val { min-width: 78px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 右侧参数面板 ---------- */
+  .panel {
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-head {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head h2 { margin: 0; font-size: 13px; letter-spacing: .5px; }
+  .panel-head p { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 16px 20px;
+  }
+  .panel-body::-webkit-scrollbar { width: 8px; }
+  .panel-body::-webkit-scrollbar-thumb { background: #22314a; border-radius: 8px; }
+
+  .group { margin-top: 14px; }
+  .group > h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .group > h3::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, .35), transparent);
+  }
+
+  .row { margin-bottom: 10px; }
+  .row.disabled,
+  .inline.disabled { opacity: .35; }
+  .row.disabled input { cursor: not-allowed; }
+  .row.disabled,
+  .inline.disabled { pointer-events: none; }
+  .row .label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #b9c7da;
+    margin-bottom: 3px;
+  }
+  .row .label .v {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .inline .switch,
+  .inline .colors { margin-left: auto; }
+  .reset-one {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    color: #8fa3bd;
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, .35);
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: .55;
+    transition: opacity .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .reset-one:hover { opacity: 1; color: var(--accent); border-color: var(--accent); }
+  .row .label .reset-one { margin-left: auto; }
+  .row .label .v + .reset-one { margin-left: 6px; }
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    margin: 4px 0;
+    appearance: none;
+    background: linear-gradient(90deg, rgba(56, 189, 248, .55), rgba(99, 102, 241, .5));
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #e7f4ff;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, .8);
+  }
+  .inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: #b9c7da;
+    margin-bottom: 8px;
+  }
+  select {
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 8px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="color"] {
+    width: 42px;
+    height: 26px;
+    padding: 2px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+
+  .colors { display: flex; align-items: center; gap: 8px; }
+
+  .switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex: none;
+    border-radius: 999px;
+    background: #1d2a40;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: background .18s ease;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #8fa3bd;
+    transition: transform .18s ease, background .18s ease;
+  }
+  .switch.on { background: rgba(56, 189, 248, .3); border-color: rgba(56, 189, 248, .6); }
+  .switch.on::after { transform: translateX(16px); background: #e0f2fe; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button { padding: 5px 10px; font-size: 11px; }
+
+  .code {
+    width: 100%;
+    height: 132px;
+    margin-top: 8px;
+    padding: 10px;
+    resize: none;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #bfe3ff;
+    background: #060b15;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 12px);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(8, 15, 30, .9);
+    border: 1px solid rgba(74, 222, 128, .5);
+    color: #d1fae5;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 15, .72);
+    backdrop-filter: blur(3px);
+  }
+  .modal-mask[hidden] { display: none; }
+  .modal {
+    width: min(520px, 92vw);
+    max-height: 74vh;
+    display: flex;
+    flex-direction: column;
+    background: #0b1424;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .modal-head h3 { margin: 0; font-size: 14px; letter-spacing: .5px; }
+  .modal-close {
+    padding: 0 4px;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-list { flex: 1; padding: 8px; overflow-y: auto; }
+  .config-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text);
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .config-item:hover { border-color: var(--accent); }
+  .config-item .time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .config-empty { padding: 22px 12px; text-align: center; font-size: 12px; color: var(--muted); }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+  }
+  .modal-dir {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--muted);
+    word-break: break-all;
+    text-align: right;
+  }
+  #dropOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    background: rgba(8, 15, 28, .82);
+    border: 2px dashed var(--accent);
+  }
+  #dropOverlay.show { display: flex; }
+
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧：波形舞台 -->
+  <section class="stage">
+    <div class="toolbar">
+      <div class="title">
+        波形编辑器
+        <small>调试唤醒后的语音波形动效</small>
+      </div>
+      <button id="micBtn" class="primary">开始麦克风</button>
+      <button id="toneBtn">测试音</button>
+      <button id="sweepBtn">扫频</button>
+      <button id="beatBtn">节拍</button>
+      <button id="sysBtn">系统声音</button>
+      <button id="musicBtn">测试音乐</button>
+      <button id="wakeBtn">模拟唤醒</button>
+      <button id="monitorBtn">监听关</button>
+      <span class="spacer"></span>
+      <span class="badge" id="fpsBadge">FPS <b>--</b></span>
+      <span class="badge" id="srcBadge">音源：<b>空闲</b></span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+      <div class="status-pill" id="statusPill">
+        <span class="dot"></span>
+        <span id="statusText">我在，请说…</span>
+      </div>
+      <div class="meter">
+        <span>电平</span>
+        <div class="track"><div class="fill" id="levelFill"></div></div>
+        <span class="val" id="levelVal">0.000</span>
+      </div>
+    </div>
+
+    <div class="history-head">
+      <span class="hlabel">历史波形</span>
+      <span class="hsub">右 → 左滚动</span>
+      <div class="chips" id="histTypeChips">
+        <button class="chip on" data-htype="ecg">心电图</button>
+        <button class="chip" data-htype="wave">录音柱</button>
+        <button class="chip" data-htype="bars">条形滚动</button>
+        <button class="chip" data-htype="area">填充声纹</button>
+        <button class="chip" data-htype="mirror">镜像条带</button>
+        <button class="chip" data-htype="dots">点阵</button>
+        <button class="chip" data-htype="line">平滑折线</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="badge" id="histBadge">速度 <b>180</b> px/s</span>
+    </div>
+    <div class="canvas-wrap history-wrap">
+      <canvas id="historyCanvas"></canvas>
+      <span class="history-tag">RECENT</span>
+    </div>
+  </section>
+
+  <!-- 右侧：参数 -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>波形参数</h2>
+      <p>调好后点「复制参数」，可直接搬到应用里用；鼠标悬停可查看每项说明。</p>
+    </div>
+
+    <div class="panel-body">
+      <div class="group">
+        <h3>预设</h3>
+        <div class="presets">
+          <button data-preset="player">音乐播放器</button>
+          <button data-preset="wake">唤醒字幕条</button>
+          <button data-preset="neon">霓虹</button>
+          <button data-preset="minimal">极简</button>
+          <button data-preset="bigscreen">大屏</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>结构与布局</h3>
+        <div class="row">
+          <div class="label"><span>条数</span><span class="v" data-v="barCount">64</span></div>
+          <input type="range" data-p="barCount" min="8" max="128" step="1" value="64" />
+        </div>
+        <div class="row">
+          <div class="label"><span>条宽占比</span><span class="v" data-v="barWidth">0.62</span></div>
+          <input type="range" data-p="barWidth" min="0.2" max="1" step="0.02" value="0.62" />
+        </div>
+        <div class="row">
+          <div class="label"><span>圆角</span><span class="v" data-v="radius">6</span></div>
+          <input type="range" data-p="radius" min="0" max="12" step="1" value="6" />
+        </div>
+        <div class="row">
+          <div class="label"><span>最小高度</span><span class="v" data-v="minHeight">3</span></div>
+          <input type="range" data-p="minHeight" min="1" max="24" step="1" value="3" />
+        </div>
+        <div class="row">
+          <div class="label"><span>左右留白</span><span class="v" data-v="padding">24</span></div>
+          <input type="range" data-p="padding" min="0" max="160" step="2" value="24" />
+        </div>
+        <div class="inline">
+          <span>显示零线</span>
+          <div class="switch on" data-t="padZero"></div>
+        </div>
+        <div class="inline">
+          <span>零线两端渐隐</span>
+          <div class="switch on" data-t="padZeroFade"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>声音响应</h3>
+        <div class="row">
+          <div class="label"><span>灵敏度增益</span><span class="v" data-v="gain">1.8</span></div>
+          <input type="range" data-p="gain" min="0.2" max="8" step="0.1" value="1.8" />
+        </div>
+        <div class="row">
+          <div class="label"><span>起振速度</span><span class="v" data-v="attack">0.55</span></div>
+          <input type="range" data-p="attack" min="0.05" max="0.95" step="0.01" value="0.55" />
+        </div>
+        <div class="row">
+          <div class="label"><span>回落速度</span><span class="v" data-v="release">0.18</span></div>
+          <input type="range" data-p="release" min="0.02" max="0.6" step="0.01" value="0.18" />
+        </div>
+        <div class="row">
+          <div class="label"><span>峰值帽停留</span><span class="v" data-v="peakHold">0.45s</span></div>
+          <input type="range" data-p="peakHold" min="0" max="2" step="0.05" value="0.45" />
+        </div>
+        <div class="row">
+          <div class="label"><span>峰值帽下落</span><span class="v" data-v="peakFall">1.6</span></div>
+          <input type="range" data-p="peakFall" min="0.2" max="6" step="0.1" value="1.6" />
+        </div>
+        <div class="row">
+          <div class="label"><span>空闲呼吸幅度</span><span class="v" data-v="idle">0.12</span></div>
+          <input type="range" data-p="idle" min="0" max="0.6" step="0.01" value="0.12" />
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>频段映射</h3>
+        <div class="row">
+          <div class="label"><span>起始频率</span><span class="v" data-v="freqFrom">90 Hz</span></div>
+          <input type="range" data-p="freqFrom" min="20" max="2000" step="10" value="90" />
+        </div>
+        <div class="row">
+          <div class="label"><span>结束频率</span><span class="v" data-v="freqTo">8000 Hz</span></div>
+          <input type="range" data-p="freqTo" min="1000" max="16000" step="100" value="8000" />
+        </div>
+        <div class="inline">
+          <span>对数频率分布</span>
+          <div class="switch on" data-t="logFreq"></div>
+        </div>
+        <div class="inline">
+          <span>频段内取最大值</span>
+          <div class="switch on" data-t="useMax"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>外观</h3>
+        <div class="inline">
+          <span>颜色</span>
+          <span class="colors">
+            <input type="color" id="colorTop" value="#7dd3fc" title="主色" />
+            <input type="color" id="colorBottom" value="#6366f1" title="次色" />
+          </span>
+        </div>
+        <div class="row">
+          <div class="label"><span>渐变方向</span></div>
+          <select id="gradDir">
+            <option value="vertical">纵向（上亮下暗）</option>
+            <option value="horizontal">横向（左到右）</option>
+            <option value="both" selected>双向</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label"><span>发光强度</span><span class="v" data-v="glow">10</span></div>
+          <input type="range" data-p="glow" min="0" max="30" step="1" value="10" />
+        </div>
+        <div class="row">
+          <div class="label"><span>背景透明度</span><span class="v" data-v="bgAlpha">0.55</span></div>
+          <input type="range" data-p="bgAlpha" min="0" max="1" step="0.05" value="0.55" />
+        </div>
+        <div class="inline">
+          <span>峰值帽</span>
+          <div class="switch on" data-t="peaks"></div>
+        </div>
+        <div class="inline">
+          <span>倒影</span>
+          <div class="switch on" data-t="reflection"></div>
+        </div>
+        <div class="row" data-reflect>
+          <div class="label"><span>倒影比例</span><span class="v" data-v="reflectionRatio">0.55</span></div>
+          <input type="range" data-p="reflectionRatio" min="0.1" max="1" step="0.05" value="0.55" />
+        </div>
+        <div class="row" data-reflect>
+          <div class="label"><span>倒影倾斜角度</span><span class="v" data-v="reflectionSkew">0°</span></div>
+          <input type="range" data-p="reflectionSkew" min="-30" max="30" step="1" value="0" />
+        </div>
+        <div class="row" data-reflect>
+          <div class="label"><span>倒影透明度</span><span class="v" data-v="reflectionAlpha">0.30</span></div>
+          <input type="range" data-p="reflectionAlpha" min="0" max="1" step="0.05" value="0.3" />
+        </div>
+        <div class="row" data-reflect>
+          <div class="label"><span>倒影渐隐</span><span class="v" data-v="reflectionFade">0.70</span></div>
+          <input type="range" data-p="reflectionFade" min="0" max="1" step="0.05" value="0.7" />
+        </div>
+        <div class="inline">
+          <span>中心对称</span>
+          <div class="switch on" data-t="mirror"></div>
+        </div>
+        <div class="inline">
+          <span>背景网格</span>
+          <div class="switch on" data-t="grid"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>历史波形</h3>
+        <div class="row">
+          <div class="label"><span>波形类型</span></div>
+          <select id="histType">
+            <option value="ecg">心电图（细线 + 方格）</option>
+            <option value="wave">音频波形（录音柱）</option>
+            <option value="bars">条形滚动（竖条右→左）</option>
+            <option value="area">填充声纹（面积渐变）</option>
+            <option value="mirror">镜像条带（上下对称）</option>
+            <option value="dots">点阵采样</option>
+            <option value="line">平滑折线（包络）</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label"><span>速度</span><span class="v" data-hv="speed">180 px/s</span></div>
+          <input type="range" data-hp="speed" min="30" max="600" step="10" value="180" />
+        </div>
+        <div class="row">
+          <div class="label"><span>增益</span><span class="v" data-hv="gain">2.4</span></div>
+          <input type="range" data-hp="gain" min="0.3" max="8" step="0.1" value="2.4" />
+        </div>
+        <div class="row">
+          <div class="label"><span>平滑</span><span class="v" data-hv="smooth">0.35</span></div>
+          <input type="range" data-hp="smooth" min="0" max="0.95" step="0.01" value="0.35" />
+        </div>
+        <div class="row" data-only="ecg,line,area">
+          <div class="label"><span>线宽</span><span class="v" data-hv="lineWidth">1.5</span></div>
+          <input type="range" data-hp="lineWidth" min="0.8" max="5" step="0.1" value="1.5" />
+        </div>
+        <div class="row" data-only="ecg">
+          <div class="label"><span>左侧留白</span><span class="v" data-hv="leftPad">0%</span></div>
+          <input type="range" data-hp="leftPad" min="0" max="50" step="1" value="0" />
+        </div>
+        <div class="row" data-only="ecg">
+          <div class="label"><span>右侧留白</span><span class="v" data-hv="rightPad">0%</span></div>
+          <input type="range" data-hp="rightPad" min="0" max="50" step="1" value="0" />
+        </div>
+        <div class="inline">
+          <span>显示零线</span>
+          <div class="switch on" data-ht="padZero"></div>
+        </div>
+        <div class="inline">
+          <span>零线两端渐隐</span>
+          <div class="switch on" data-ht="padZeroFade"></div>
+        </div>
+        <div class="row" data-only="wave,bars,mirror">
+          <div class="label"><span>柱宽模式</span></div>
+          <select id="barMode">
+            <option value="px">固定像素（柱宽 + 柱间距）</option>
+            <option value="ratio">按格子占比</option>
+          </select>
+        </div>
+        <div class="row" data-only="wave,bars,mirror" data-mode="px">
+          <div class="label"><span>柱宽</span><span class="v" data-hv="barWidth">2.0 px</span></div>
+          <input type="range" data-hp="barWidth" min="1" max="8" step="0.5" value="2" />
+        </div>
+        <div class="row" data-only="wave,bars,mirror" data-mode="px">
+          <div class="label"><span>柱间距</span><span class="v" data-hv="barGap">2 px</span></div>
+          <input type="range" data-hp="barGap" min="0" max="20" step="1" value="2" />
+        </div>
+        <div class="row" data-only="wave,bars,mirror" data-mode="ratio">
+          <div class="label"><span>柱宽占比</span><span class="v" data-hv="barRatio">0.55</span></div>
+          <input type="range" data-hp="barRatio" min="0.15" max="1" step="0.05" value="0.55" />
+        </div>
+        <div class="hint">
+          柱宽占比 = 柱宽 ÷ 单个格子宽度（历史缓冲按像素列计，一格约 1px），1 表示柱子紧贴；固定像素模式则按「柱宽 + 柱间距」排布。
+        </div>
+        <div class="row">
+          <div class="label"><span>纵向缩放</span><span class="v" data-hv="zoom">0.9</span></div>
+          <input type="range" data-hp="zoom" min="0.3" max="1.6" step="0.05" value="0.9" />
+        </div>
+        <div class="inline">
+          <span>颜色</span>
+          <span class="colors">
+            <input type="color" id="histColor" value="#4ade80" title="历史波形颜色" />
+          </span>
+        </div>
+        <div class="inline">
+          <span>方格背景</span>
+          <div class="switch on" data-ht="grid"></div>
+        </div>
+        <div class="inline">
+          <span>峰值标记</span>
+          <div class="switch on" data-ht="marks"></div>
+        </div>
+        <div class="inline">
+          <span>空闲心跳</span>
+          <div class="switch on" data-ht="idleBeat"></div>
+        </div>
+        <div class="inline">
+          <span>发光</span>
+          <div class="switch on" data-ht="glow"></div>
+        </div>
+        <div class="hint">历史框按像素列滚动，滚动时间 = 画布宽度 ÷ 速度；空闲心跳同样跟随速度，一屏宽度一次。</div>
+      </div>
+
+      <div class="group">
+        <h3>参数输出</h3>
+        <div class="presets">
+          <button id="saveConfigBtn" class="primary">保存</button>
+          <button id="copyBtn">复制</button>
+          <button id="resetBtn">重置</button>
+          <button id="loadConfigBtn">加载配置</button>
+        </div>
+        <textarea class="code" id="codeOut" readonly></textarea>
+        <div class="hint" id="savePathHint">
+          保存写入 <b>tools/wave-editor/output/</b>（按时间生成文件）；重置使用工具根目录的
+          <b>default-config.json</b>。「加载配置」会弹出列表选择，也可从本地选文件，
+          或把保存好的 .json 直接拖进页面。每个参数右侧的 ↺ 可单独还原成载入时的值。
+        </div>
+        <div class="hint">
+          页面用 WebAudio 的 AnalyserNode 取频谱，绘制逻辑与桌面版的波形一致，
+          调好的条数、增益、起振/回落等参数可直接用于「唤醒后语音波形」。
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-mask" id="configModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>选择配置</h3>
+      <button class="modal-close" id="configModalClose" title="关闭">×</button>
+    </div>
+    <div class="modal-list" id="configList"></div>
+    <div class="modal-foot">
+      <button id="pickFileBtn">从本地文件选择…</button>
+      <input type="file" id="configFileInput" accept="application/json,.json" hidden />
+      <span class="modal-dir" id="configDirHint"></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="audioModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>测试音乐</h3>
+      <button class="modal-close" id="audioModalClose" title="关闭">×</button>
+    </div>
+    <div class="modal-list" id="audioList"></div>
+    <div class="modal-foot">
+      <button id="pickAudioBtn">从本地文件选择…</button>
+      <input type="file" id="audioFileInput" accept="audio/*" hidden />
+      <span class="modal-dir" id="audioDirHint"></span>
+    </div>
+  </div>
+</div>
+
+<div id="dropOverlay">松开以载入配置文件（.json）</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const levelFill = document.getElementById('levelFill');
+const levelVal = document.getElementById('levelVal');
+const fpsBadge = document.getElementById('fpsBadge');
+const srcBadge = document.getElementById('srcBadge');
+const statusPill = document.getElementById('statusPill');
+const statusText = document.getElementById('statusText');
+const codeOut = document.getElementById('codeOut');
+const toastEl = document.getElementById('toast');
+
+const DEFAULTS = {
+  barCount: 64,
+  barWidth: 0.62,
+  radius: 6,
+  minHeight: 3,
+  padding: 24,
+  gain: 1.8,
+  attack: 0.55,
+  release: 0.18,
+  peakHold: 0.45,
+  peakFall: 1.6,
+  idle: 0.12,
+  freqFrom: 90,
+  freqTo: 8000,
+  logFreq: true,
+  useMax: true,
+  colorTop: '#7dd3fc',
+  colorBottom: '#6366f1',
+  gradDir: 'both',
+  glow: 10,
+  bgAlpha: 0.55,
+  peaks: true,
+  reflection: true,
+  reflectionRatio: 0.55,
+  reflectionSkew: 0,
+  reflectionAlpha: 0.3,
+  reflectionFade: 0.7,
+  mirror: true,
+  grid: true,
+  padZero: true,
+  padZeroFade: true,
+};
+
+const PRESETS = {
+  player: { ...DEFAULTS },
+  wake: {
+    ...DEFAULTS, barCount: 9, barWidth: 0.5, radius: 4, minHeight: 3, padding: 30,
+    gain: 2.6, attack: 0.5, release: 0.22, peakHold: 0.3, peakFall: 2.4, idle: 0.1,
+    colorTop: '#bbf7d0', colorBottom: '#22c55e', glow: 14, bgAlpha: 0.35,
+    reflection: false, mirror: true,
+  },
+  neon: {
+    ...DEFAULTS, barCount: 96, barWidth: 0.45, radius: 8, glow: 22, bgAlpha: 0.72,
+    colorTop: '#f472b6', colorBottom: '#22d3ee', gradDir: 'horizontal',
+    gain: 2.1, attack: 0.42, release: 0.12,
+  },
+  minimal: {
+    ...DEFAULTS, barCount: 36, barWidth: 0.35, radius: 2, glow: 0, bgAlpha: 0.25,
+    colorTop: '#e2e8f0', colorBottom: '#94a3b8', gradDir: 'vertical',
+    reflection: false, peaks: false, grid: false, gain: 1.5,
+  },
+  bigscreen: {
+    ...DEFAULTS, barCount: 80, barWidth: 0.7, radius: 10, minHeight: 6, padding: 12,
+    gain: 2.4, attack: 0.65, release: 0.3, peakHold: 0.7, glow: 18,
+    colorTop: '#fde68a', colorBottom: '#f97316', mirror: false,
+  },
+};
+
+let params = { ...DEFAULTS };
+
+let values = [];
+let peaks = [];
+let peakTimes = [];
+let level = 0;
+
+/* ---------------- 音频 ---------------- */
+let audioCtx = null;
+let analyser = null;
+let freqData = null;
+let timeData = null;
+let micStream = null;
+let sourceMode = 'idle'; // idle | mic | tone | sweep | beat | system | music
+let toneNodes = null;
+let monitorGain = null; // 测试音默认静音输出，只驱动波形；开启监听后才出声
+let monitorOn = false;
+let sweepRaf = 0;
+let beatTimer = 0;
+let autoStopTimer = 0; // 测试音/音乐自动停止，避免忘了关一直响
+let systemStream = null; // 电脑声音（getDisplayMedia 捕获）
+let musicEl = null;
+let musicSrcNode = null;
+let musicObjectUrl = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    analyser.minDecibels = -95;
+    analyser.maxDecibels = -8;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    timeData = new Uint8Array(analyser.fftSize);
+
+    monitorGain = audioCtx.createGain();
+    monitorGain.gain.value = 0;
+    monitorGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function setMonitor(on) {
+  monitorOn = Boolean(on);
+  if (monitorGain) monitorGain.gain.value = monitorOn ? 0.12 : 0;
+  const btn = document.getElementById('monitorBtn');
+  btn.classList.toggle('on', monitorOn);
+  btn.textContent = monitorOn ? '监听开' : '监听关';
+  if (!monitorOn) toast('已静音，测试音只驱动波形不出声');
+}
+
+
+function stopAllSources() {
+  if (micStream) {
+    micStream.getTracks().forEach((t) => t.stop());
+    micStream = null;
+  }
+  if (toneNodes) {
+    try { toneNodes.osc.stop(); } catch {}
+    try { toneNodes.gain.disconnect(); } catch {}
+    toneNodes = null;
+  }
+  if (systemStream) {
+    systemStream.getTracks().forEach((track) => track.stop());
+    systemStream = null;
+  }
+  if (musicEl) {
+    try { musicEl.pause(); } catch {}
+    try { musicEl.removeAttribute('src'); musicEl.load(); } catch {}
+    musicEl = null;
+  }
+  if (musicSrcNode) {
+    try { musicSrcNode.disconnect(); } catch {}
+    musicSrcNode = null;
+  }
+  if (musicObjectUrl) {
+    URL.revokeObjectURL(musicObjectUrl);
+    musicObjectUrl = null;
+  }
+  cancelAnimationFrame(sweepRaf);
+  sweepRaf = 0;
+  clearInterval(beatTimer);
+  beatTimer = 0;
+  clearTimeout(autoStopTimer);
+  autoStopTimer = 0;
+  sourceMode = 'idle';
+  setSourceBadge('空闲');
+  ['micBtn', 'toneBtn', 'sweepBtn', 'beatBtn', 'sysBtn', 'musicBtn'].forEach((id) => {
+    document.getElementById(id).classList.remove('on');
+  });
+  document.getElementById('micBtn').textContent = '开始麦克风';
+}
+
+async function startMic() {
+  ensureAudio();
+  stopAllSources();
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    const src = audioCtx.createMediaStreamSource(micStream);
+    src.connect(analyser);
+    sourceMode = 'mic';
+    setSourceBadge('麦克风');
+    const btn = document.getElementById('micBtn');
+    btn.classList.add('on');
+    btn.textContent = '停止麦克风';
+  } catch (error) {
+    stopAllSources();
+    setSourceBadge('麦克风不可用');
+    toast('无法打开麦克风：' + (error && error.message ? error.message : error));
+  }
+}
+
+// 测试音只播放固定时长，播完自动停止，避免忘了关一直响
+function autoStopAfter(mode, seconds, label) {
+  clearTimeout(autoStopTimer);
+  autoStopTimer = setTimeout(() => {
+    if (sourceMode !== mode) return;
+    stopAllSources();
+    toast(label + '已自动停止');
+  }, seconds * 1000);
+}
+
+function startTone() {
+  ensureAudio();
+  stopAllSources();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = 440;
+  gain.gain.value = 0.22;
+  // 加一点振幅调制，波形才有起伏
+  const lfo = audioCtx.createOscillator();
+  const lfoGain = audioCtx.createGain();
+  lfo.frequency.value = 1.7;
+  lfoGain.gain.value = 0.16;
+  lfo.connect(lfoGain);
+  lfoGain.connect(gain.gain);
+  osc.connect(gain);
+  gain.connect(analyser);
+  // 默认不出声，只驱动波形；需要试听时再打开「监听」
+  gain.connect(monitorGain);
+  osc.start();
+  lfo.start();
+  toneNodes = { osc, gain, lfo, lfoGain };
+  sourceMode = 'tone';
+  setSourceBadge('440Hz 测试音');
+  document.getElementById('toneBtn').classList.add('on');
+  autoStopAfter('tone', 8, '测试音');
+}
+
+function startSweep() {
+  ensureAudio();
+  stopAllSources();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  gain.gain.value = 0.16;
+  osc.connect(gain);
+  gain.connect(analyser);
+  gain.connect(monitorGain);
+  osc.start();
+  toneNodes = { osc, gain };
+  sourceMode = 'sweep';
+  setSourceBadge('扫频 80Hz~8kHz');
+  document.getElementById('sweepBtn').classList.add('on');
+  const t0 = performance.now();
+  const loop = () => {
+    if (sourceMode !== 'sweep') return;
+    const p = ((performance.now() - t0) % 4000) / 4000;
+    osc.frequency.value = 80 * Math.pow(100, p);
+    sweepRaf = requestAnimationFrame(loop);
+  };
+  loop();
+  autoStopAfter('sweep', 8, '扫频');
+}
+
+function startBeat() {
+  ensureAudio();
+  stopAllSources();
+  sourceMode = 'beat';
+  setSourceBadge('节拍 120BPM');
+  document.getElementById('beatBtn').classList.add('on');
+  const tick = () => {
+    if (sourceMode !== 'beat') return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+    gain.gain.setValueAtTime(0.55, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(gain);
+    gain.connect(analyser);
+    gain.connect(monitorGain);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  };
+  tick();
+  beatTimer = setInterval(tick, 500);
+  autoStopAfter('beat', 8, '节拍');
+}
+
+// 捕获电脑正在播放的声音（浏览器共享时需勾选「分享音频」）
+async function startSystemAudio() {
+  if (sourceMode === 'system') {
+    stopAllSources();
+    return;
+  }
+  ensureAudio();
+  stopAllSources();
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    if (!stream.getAudioTracks().length) {
+      stream.getTracks().forEach((track) => track.stop());
+      toast('没有拿到声音：共享时请勾选「分享音频 / 分享标签页音频」');
+      return;
+    }
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    systemStream = stream;
+    sourceMode = 'system';
+    setSourceBadge('电脑声音');
+    document.getElementById('sysBtn').classList.add('on');
+    // 用户在浏览器里点「停止共享」时同步复位
+    stream.getVideoTracks().forEach((track) => {
+      track.addEventListener('ended', () => {
+        if (sourceMode === 'system') stopAllSources();
+      });
+    });
+    toast('已捕获电脑声音，画面可忽略');
+  } catch (error) {
+    stopAllSources();
+    toast('无法捕获电脑声音：' + (error && error.message ? error.message : error));
+  }
+}
+
+// 播放音乐并驱动波形（音乐本身直接出声）
+function playMusicSource(url, label, objectUrl) {
+  ensureAudio();
+  stopAllSources();
+  const el = new Audio(url);
+  el.loop = false;
+  el.volume = 0.6;
+  const src = audioCtx.createMediaElementSource(el);
+  src.connect(analyser);
+  src.connect(audioCtx.destination);
+  musicEl = el;
+  musicSrcNode = src;
+  musicObjectUrl = objectUrl || null;
+  el.addEventListener('ended', () => {
+    if (sourceMode !== 'music') return;
+    stopAllSources();
+    toast('测试音乐播放完毕');
+  });
+  el.play()
+    .then(() => {
+      sourceMode = 'music';
+      setSourceBadge('音乐：' + label);
+      document.getElementById('musicBtn').classList.add('on');
+      toast('正在播放：' + label);
+    })
+    .catch((error) => {
+      stopAllSources();
+      toast('播放失败：' + (error && error.message ? error.message : error));
+    });
+}
+
+/* ---------------- 状态提示 ---------------- */
+function setSourceBadge(text) {
+  srcBadge.innerHTML = '音源：<b>' + text + '</b>';
+}
+
+let statusTimer = 0;
+function setStatus(text, kind) {
+  statusText.textContent = text;
+  statusPill.className = 'status-pill show ' + (kind || '');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    statusPill.className = 'status-pill ' + (kind || '');
+  }, 2600);
+}
+
+let toastTimer = 0;
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+
+function playChime() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [880, 1318.5].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const at = now + i * 0.1;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.09, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(at);
+    osc.stop(at + 0.24);
+  });
+}
+
+/* ---------------- 绘制 ---------------- */
+let dpr = 1;
+let cssW = 0;
+let cssH = 0;
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  cssW = Math.max(200, rect.width);
+  cssH = Math.max(160, rect.height);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function resetArrays() {
+  values = new Array(params.barCount).fill(0);
+  peaks = new Array(params.barCount).fill(0);
+  peakTimes = new Array(params.barCount).fill(0);
+}
+
+function binForFreq(hz) {
+  const nyquist = (audioCtx ? audioCtx.sampleRate : 48000) / 2;
+  const bins = analyser ? analyser.frequencyBinCount : 1024;
+  return Math.max(0, Math.min(bins - 1, Math.round((hz / nyquist) * bins)));
+}
+
+function readTargets() {
+  const n = params.barCount;
+  const targets = new Array(n).fill(0);
+  if (!analyser || sourceMode === 'idle') {
+    // 空闲时只有一条波从右向左扫过，而不是整排连续起伏
+    // 移动速度与历史「速度」保持一致：一屏宽耗时 = 画布宽度 / 速度
+    const t = performance.now() / 1000;
+    const speed = Math.max(20, hparams.speed || 180);
+    const period = Math.max(1.2, cssW / speed);
+    const phase = (t % period) / period;
+    const center = n + 4 - phase * (n + 8);
+    const sigma = Math.max(1.6, n * 0.06);
+    for (let i = 0; i < n; i += 1) {
+      const d = i - center;
+      targets[i] = Math.max(0, params.idle * Math.exp(-(d * d) / (2 * sigma * sigma)));
+    }
+    return targets;
+  }
+
+  analyser.getByteFrequencyData(freqData);
+  const fromBin = binForFreq(params.freqFrom);
+  const toBin = Math.max(fromBin + 1, binForFreq(params.freqTo));
+
+  for (let i = 0; i < n; i += 1) {
+    let a;
+    let b;
+    if (params.logFreq) {
+      const lo = Math.log(fromBin + 1);
+      const hi = Math.log(toBin + 1);
+      const t0 = i / n;
+      const t1 = (i + 1) / n;
+      a = Math.round(Math.exp(lo + (hi - lo) * t0)) - 1;
+      b = Math.round(Math.exp(lo + (hi - lo) * t1)) - 1;
+    } else {
+      const span = (toBin - fromBin) / n;
+      a = Math.round(fromBin + span * i);
+      b = Math.round(fromBin + span * (i + 1));
+    }
+    a = Math.max(0, Math.min(freqData.length - 1, a));
+    b = Math.max(a + 1, Math.min(freqData.length, b));
+    let sum = 0;
+    let max = 0;
+    for (let k = a; k < b; k += 1) {
+      sum += freqData[k];
+      if (freqData[k] > max) max = freqData[k];
+    }
+    const raw = params.useMax ? max : sum / Math.max(1, b - a);
+    targets[i] = Math.min(1, Math.pow(raw / 255, 0.85) * params.gain);
+  }
+  return targets;
+}
+
+function drawBackground() {
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, cssH);
+  bg.addColorStop(0, 'rgba(8, 15, 30, ' + (0.25 + params.bgAlpha * 0.5) + ')');
+  bg.addColorStop(1, 'rgba(4, 8, 18, ' + (0.35 + params.bgAlpha * 0.6) + ')');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  if (params.grid) {
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.07)';
+    ctx.lineWidth = 1;
+    const step = 36;
+    ctx.beginPath();
+    for (let x = 0; x <= cssW; x += step) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, cssH);
+    }
+    for (let y = 0; y <= cssH; y += step) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(cssW, y + 0.5);
+    }
+    ctx.stroke();
+  }
+
+  // 中线
+  const centerY = cssH / 2;
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(0, centerY);
+  ctx.lineTo(cssW, centerY);
+  ctx.stroke();
+}
+
+function makeBarGradient(x, barW, height, centerY) {
+  if (params.gradDir === 'vertical') {
+    const g = ctx.createLinearGradient(x, centerY - height / 2, x, centerY + height / 2);
+    g.addColorStop(0, params.colorTop);
+    g.addColorStop(1, params.colorBottom);
+    return g;
+  }
+  if (params.gradDir === 'horizontal') {
+    const g = ctx.createLinearGradient(0, 0, cssW, 0);
+    g.addColorStop(0, params.colorTop);
+    g.addColorStop(1, params.colorBottom);
+    return g;
+  }
+  const g = ctx.createLinearGradient(x - barW, centerY - height / 2, x + barW, centerY + height / 2);
+  g.addColorStop(0, params.colorTop);
+  g.addColorStop(0.5, mix(params.colorTop, params.colorBottom, 0.5));
+  g.addColorStop(1, params.colorBottom);
+  return g;
+}
+
+function mix(c1, c2, t) {
+  const p = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const a = p(c1);
+  const b = p(c2);
+  const r = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return 'rgb(' + r.join(',') + ')';
+}
+
+function roundRect(x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+let lastFrame = performance.now();
+let fpsAcc = 0;
+let fpsCount = 0;
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  fpsAcc += dt;
+  fpsCount += 1;
+  if (fpsAcc > 0.5) {
+    fpsBadge.innerHTML = 'FPS <b>' + Math.round(fpsCount / fpsAcc) + '</b>';
+    fpsAcc = 0;
+    fpsCount = 0;
+  }
+
+  if (values.length !== params.barCount) resetArrays();
+  const targets = readTargets();
+
+  // 电平
+  if (analyser && sourceMode !== 'idle') {
+    analyser.getByteTimeDomainData(timeData);
+    let sum = 0;
+    for (let i = 0; i < timeData.length; i += 1) {
+      const v = (timeData[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / timeData.length);
+    level = level * 0.6 + Math.min(1, rms * 4) * 0.4;
+  } else {
+    level *= 0.92;
+  }
+  levelFill.style.width = (level * 100).toFixed(1) + '%';
+  levelVal.textContent = level.toFixed(3);
+
+  drawBackground();
+
+  const n = params.barCount;
+  const usableW = Math.max(1, cssW - params.padding * 2);
+  const slot = usableW / n;
+  const barW = Math.max(1, slot * params.barWidth);
+  const centerY = cssH / 2;
+  const maxHalf = (cssH * 0.92) / 2;
+
+  // 0 电平基线：整屏贯通，两端可渐隐；画在柱子下方，避免遮挡波形
+  if (params.padZero) {
+    const lineH = 2;
+    const lineY = centerY - lineH / 2;
+    if (params.padZeroFade) {
+      const solid = hexAlpha(params.colorTop, 1);
+      const clear = hexAlpha(params.colorTop, 0);
+      const g = ctx.createLinearGradient(0, 0, cssW, 0);
+      g.addColorStop(0, clear);
+      g.addColorStop(0.18, solid);
+      g.addColorStop(0.82, solid);
+      g.addColorStop(1, clear);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = makeBarGradient(0, cssW, lineH, centerY);
+    }
+    ctx.fillRect(0, lineY, cssW, lineH);
+  }
+
+  ctx.save();
+  if (params.glow > 0) {
+    ctx.shadowColor = params.colorTop;
+    ctx.shadowBlur = params.glow;
+  }
+
+  const peakAge = params.peakHold;
+
+  // 无信号时（低于阈值）不画柱子，完全收进零线，不残留最小高度的小平点
+  const SILENT_EPS = 0.005;
+  for (let i = 0; i < n; i += 1) {
+    const target = targets[i];
+    const k = target > values[i] ? params.attack : params.release;
+    values[i] += (target - values[i]) * Math.min(1, k * (dt * 60));
+    if (values[i] < SILENT_EPS) {
+      values[i] = 0;
+      peaks[i] = 0;
+      continue;
+    }
+
+    const h = Math.max(params.minHeight, values[i] * maxHalf);
+    const x = params.padding + slot * i + (slot - barW) / 2;
+    const y = centerY - h;
+
+    ctx.fillStyle = makeBarGradient(x, barW, h, centerY - h / 2);
+    roundRect(x, y, barW, h, params.radius);
+    ctx.fill();
+
+    if (params.reflection) {
+      const rh = Math.max(1, h * params.reflectionRatio);
+      const skew = Math.tan((params.reflectionSkew * Math.PI) / 180);
+      const rGrad = ctx.createLinearGradient(0, centerY, 0, centerY + rh);
+      rGrad.addColorStop(0, hexAlpha(params.colorTop, params.reflectionAlpha));
+      rGrad.addColorStop(1, hexAlpha(params.colorBottom, params.reflectionAlpha * (1 - params.reflectionFade)));
+      ctx.save();
+      ctx.translate(0, centerY);
+      ctx.transform(1, 0, skew, 1, 0, 0);
+      ctx.translate(0, -centerY);
+      ctx.fillStyle = rGrad;
+      roundRect(x, centerY, barW, rh, params.radius * 0.8);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (params.peaks) {
+      if (values[i] >= peaks[i]) {
+        peaks[i] = values[i];
+        peakTimes[i] = now;
+      } else if (now - peakTimes[i] > peakAge * 1000) {
+        peaks[i] = Math.max(values[i], peaks[i] - params.peakFall * dt);
+      }
+      const py = centerY - (peaks[i] * maxHalf) - 3;
+      const pyBottom = centerY + (peaks[i] * maxHalf) + 3;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      if (params.mirror && params.reflection) {
+        roundRect(x, pyBottom - 2, barW, 2, 1);
+        ctx.fill();
+      }
+      roundRect(x, py - 2 + 2, barW, 2, 1);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+  drawHistory(dt, targets);
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- 历史波形（对比框） ---------------- */
+const histCanvas = document.getElementById('historyCanvas');
+const hctx = histCanvas.getContext('2d');
+const histBadge = document.getElementById('histBadge');
+
+const HIST_DEFAULTS = {
+  type: 'ecg',
+  barCount: 48,
+  speed: 180,
+  gain: 2.4,
+  smooth: 0.35,
+  lineWidth: 1.5,
+  leftPad: 0,
+  rightPad: 0,
+  barWidth: 2,
+  barGap: 2,
+  barRatio: 0.55,
+  barMode: 'px',
+  zoom: 0.9,
+  color: '#4ade80',
+  grid: true,
+  marks: true,
+  idleBeat: true,
+  padZero: true,
+  padZeroFade: true,
+  glow: true,
+};
+
+let hparams = { ...HIST_DEFAULTS };
+
+// 每个参数单独重置的基准值：载入配置 / 重置默认时更新
+let baseline = { live: { ...DEFAULTS }, history: { ...HIST_DEFAULTS } };
+let hbuf = [];
+let hacc = 0;
+let hval = 0;
+let hdpr = 1;
+let hw = 0;
+let hh = 0;
+
+function resizeHistory() {
+  const rect = histCanvas.parentElement.getBoundingClientRect();
+  hw = Math.max(120, rect.width);
+  hh = Math.max(80, rect.height);
+  hdpr = Math.min(2, window.devicePixelRatio || 1);
+  histCanvas.width = Math.round(hw * hdpr);
+  histCanvas.height = Math.round(hh * hdpr);
+  hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
+  const cols = Math.max(32, Math.round(hw));
+  if (hbuf.length !== cols) {
+    hbuf = new Array(cols).fill(0);
+    hacc = 0;
+  }
+}
+
+function pushHistory(value) {
+  const cols = hbuf.length;
+  if (!cols) return;
+  hbuf.shift();
+  hbuf.push(value);
+}
+
+function drawHistory(dt, targets) {
+  if (!hbuf.length) return;
+
+  // 当前时刻的包络：电平与频谱均值取大者
+  let mean = 0;
+  for (let i = 0; i < targets.length; i += 1) mean += targets[i];
+  mean = targets.length ? mean / targets.length : 0;
+  const inst = Math.min(1, Math.max(level, mean) * hparams.gain * 0.5);
+  // 空闲 + 心电图：按列生成单个心跳波形（从右向左滚动，一跳接一跳）
+  const idleMode = sourceMode === 'idle';
+  const idleHeartbeat = idleMode && hparams.type === 'ecg' && hparams.idleBeat;
+  // 空闲时没有真实音频数据：历史波形基线固定为 0，不跟随上方装饰性的空闲波
+  if (idleMode) hval = 0;
+  else hval += (inst - hval) * Math.min(1, (0.12 + hparams.smooth) * dt * 60);
+
+  hacc += hparams.speed * dt;
+  let steps = Math.floor(hacc);
+  if (steps > 0) {
+    hacc -= steps;
+    steps = Math.min(steps, hbuf.length);
+    const beatAmp = Math.min(1.1, hparams.gain / 2.4) * 0.75;
+    const speedNow = Math.max(20, hparams.speed || 180);
+    const period = Math.max(1.2, cssW / speedNow);
+    const nowSec = performance.now() / 1000;
+    for (let i = 0; i < steps; i += 1) {
+      if (idleHeartbeat) {
+        const ts = nowSec - (steps - 1 - i) / speedNow;
+        const livePhase = ((ts / period) % 1 + 1) % 1;
+        // 上方单波走到画面 50% 时，心跳刚好从右侧开始进入
+        const ph = (livePhase - 0.5 + 1) % 1;
+        pushHistory(Math.min(1, beatShape(ph) * beatAmp));
+      } else {
+        pushHistory(idleMode ? 0 : hval);
+      }
+    }
+  }
+
+  const midY = hh / 2;
+  const amp = hh * 0.42 * hparams.zoom;
+  const yFor = (v) => midY - v * amp;
+  const color = hparams.color;
+
+  hctx.clearRect(0, 0, hw, hh);
+
+  const bg = hctx.createLinearGradient(0, 0, 0, hh);
+  bg.addColorStop(0, 'rgba(6, 12, 20, 0.85)');
+  bg.addColorStop(1, 'rgba(3, 8, 14, 0.95)');
+  hctx.fillStyle = bg;
+  hctx.fillRect(0, 0, hw, hh);
+
+  if (hparams.grid) {
+    const minor = 8;
+    const major = 40;
+    hctx.lineWidth = 1;
+    hctx.strokeStyle = hexAlpha(color, 0.06);
+    hctx.beginPath();
+    for (let x = hw % minor; x <= hw; x += minor) {
+      hctx.moveTo(Math.round(x) + 0.5, 0);
+      hctx.lineTo(Math.round(x) + 0.5, hh);
+    }
+    for (let y = hh % minor; y <= hh; y += minor) {
+      hctx.moveTo(0, Math.round(y) + 0.5);
+      hctx.lineTo(hw, Math.round(y) + 0.5);
+    }
+    hctx.stroke();
+
+    hctx.strokeStyle = hexAlpha(color, 0.16);
+    hctx.beginPath();
+    for (let x = hw % major; x <= hw; x += major) {
+      hctx.moveTo(Math.round(x) + 0.5, 0);
+      hctx.lineTo(Math.round(x) + 0.5, hh);
+    }
+    for (let y = hh % major; y <= hh; y += major) {
+      hctx.moveTo(0, Math.round(y) + 0.5);
+      hctx.lineTo(hw, Math.round(y) + 0.5);
+    }
+    hctx.stroke();
+  }
+
+  // 中线
+  hctx.strokeStyle = hexAlpha(color, 0.2);
+  hctx.lineWidth = 1;
+  hctx.beginPath();
+  hctx.moveTo(0, midY + 0.5);
+  hctx.lineTo(hw, midY + 0.5);
+  hctx.stroke();
+
+  // 同款渐变条：完全复用上方实时框的条形样式，但整体向左滚动
+  if (hparams.type === 'classic') {
+    drawClassicBars(dt);
+    return;
+  }
+
+  const type = hparams.type;
+  // 心电图可分别留出左右空白（占画布宽度百分比），数据区相应压缩
+  const clampPad = (v) => Math.max(0, Math.min(50, Number(v) || 0));
+  const leftPadPct = type === 'ecg' ? clampPad(hparams.leftPad) : 0;
+  const rightPadPct = type === 'ecg' ? clampPad(hparams.rightPad) : 0;
+  const padL = (hw * leftPadPct) / 100;
+  const drawW = Math.max(12, hw * (1 - (leftPadPct + rightPadPct) / 100));
+  const step = drawW / Math.max(1, hbuf.length - 1);
+
+  // 0 电平基线：与波形线同宽、同色、同发光，静默段与曲线合成一条线
+  if (hparams.padZero) {
+    hctx.save();
+    if (hparams.glow) {
+      hctx.shadowColor = color;
+      hctx.shadowBlur = 10;
+    }
+    if (hparams.padZeroFade) {
+      const solid = hexAlpha(color, 1);
+      const clear = hexAlpha(color, 0);
+      const g = hctx.createLinearGradient(0, 0, hw, 0);
+      g.addColorStop(0, clear);
+      g.addColorStop(0.18, solid);
+      g.addColorStop(0.82, solid);
+      g.addColorStop(1, clear);
+      hctx.strokeStyle = g;
+    } else {
+      hctx.strokeStyle = hexAlpha(color, 1);
+    }
+    hctx.lineWidth = hparams.lineWidth;
+    hctx.lineCap = 'butt';
+    hctx.beginPath();
+    hctx.moveTo(0, midY);
+    hctx.lineTo(hw, midY);
+    hctx.stroke();
+    hctx.restore();
+  }
+
+  hctx.save();
+  if (hparams.glow) {
+    hctx.shadowColor = color;
+    hctx.shadowBlur = 10;
+  }
+  hctx.strokeStyle = color;
+  hctx.fillStyle = color;
+  hctx.lineWidth = hparams.lineWidth;
+  hctx.lineJoin = 'round';
+  hctx.lineCap = 'round';
+
+
+  // 柱状类：像素模式按「柱宽 + 柱间距」排布；占比模式按格子宽度换算
+  const sampleAt = (x) => {
+    const idx = Math.max(0, Math.min(hbuf.length - 1, Math.round((x - padL) / step)));
+    return hbuf[idx];
+  };
+  const forEachBar = (fn) => {
+    if (hparams.barMode === 'ratio') {
+      const w = Math.max(1, step * hparams.barRatio);
+      for (let i = 0; i < hbuf.length; i += 1) fn(padL + i * step, w, hbuf[i]);
+      return;
+    }
+    const w = Math.max(1, hparams.barWidth);
+    const space = w + Math.max(0, hparams.barGap);
+    for (let x = padL + drawW - w / 2; x > padL - w; x -= space) fn(x, w, sampleAt(x));
+  };
+
+  if (type === 'bars') {
+    forEachBar((x, w, v) => {
+      const h = Math.max(1, v * amp * 2);
+      hctx.globalAlpha = 0.25 + v * 0.75;
+      hctx.fillRect(x - w / 2, midY - h / 2, w, h);
+    });
+    hctx.globalAlpha = 1;
+  } else if (type === 'mirror') {
+    forEachBar((x, w, v) => {
+      const h = Math.max(1, v * amp);
+      hctx.globalAlpha = 0.3 + v * 0.7;
+      hctx.fillRect(x - w / 2, midY - h, w, h * 2);
+    });
+    hctx.globalAlpha = 1;
+  } else if (type === 'wave') {
+    // 录音机式音频波形：对称圆角短柱，越靠右越新、越亮
+    forEachBar((x, w, v) => {
+      const h = Math.max(1, Math.pow(v, 0.85) * amp * 2);
+      const fade = 0.35 + (x / Math.max(1, hw)) * 0.65;
+      hctx.globalAlpha = Math.min(1, fade);
+      hRoundRect(x - w / 2, midY - h / 2, w, h, Math.min(w / 2, 1.5));
+      hctx.fill();
+    });
+    hctx.globalAlpha = 1;
+  } else if (type === 'dots') {
+    for (let i = 0; i < hbuf.length; i += 2) {
+      const r = 0.8 + hbuf[i] * 2.2;
+      hctx.globalAlpha = 0.35 + hbuf[i] * 0.65;
+      hctx.beginPath();
+      hctx.arc(padL + i * step, yFor(hbuf[i]), r, 0, Math.PI * 2);
+      hctx.fill();
+    }
+    hctx.globalAlpha = 1;
+  } else if (type === 'area') {
+    const grad = hctx.createLinearGradient(0, midY - amp, 0, midY + amp);
+    grad.addColorStop(0, hexAlpha(color, 0.05));
+    grad.addColorStop(0.5, hexAlpha(color, 0.45));
+    grad.addColorStop(1, hexAlpha(color, 0.05));
+    hctx.beginPath();
+    hctx.moveTo(padL, midY);
+    for (let i = 0; i < hbuf.length; i += 1) hctx.lineTo(padL + i * step, yFor(hbuf[i]));
+    for (let i = hbuf.length - 1; i >= 0; i -= 1) hctx.lineTo(padL + i * step, midY + (midY - yFor(hbuf[i])));
+    hctx.closePath();
+    hctx.fillStyle = grad;
+    hctx.fill();
+    hctx.strokeStyle = hexAlpha(color, 0.9);
+    hctx.beginPath();
+    for (let i = 0; i < hbuf.length; i += 1) {
+      const x = padL + i * step;
+      if (i === 0) hctx.moveTo(x, yFor(hbuf[i]));
+      else hctx.lineTo(x, yFor(hbuf[i]));
+    }
+    hctx.stroke();
+  } else {
+    // line / ecg：折线，ecg 额外标注峰
+    // 开着零线时跳过 0 值平段，静默处只留零线，避免和曲线出现粗细/亮度断层
+    const skipFlat = hparams.padZero ? 0.002 : -1;
+    let pen = false;
+    hctx.beginPath();
+    for (let i = 0; i < hbuf.length; i += 1) {
+      const v = hbuf[i];
+      const x = padL + i * step;
+      if (skipFlat >= 0 && v <= skipFlat) {
+        pen = false;
+        continue;
+      }
+      const y = yFor(v);
+      if (pen) hctx.lineTo(x, y);
+      else {
+        hctx.moveTo(x, y);
+        pen = true;
+      }
+    }
+    hctx.stroke();
+
+    if (type === 'ecg' && hparams.marks) {
+      for (let i = 2; i < hbuf.length - 2; i += 1) {
+        const v = hbuf[i];
+        if (v > 0.45 && v >= hbuf[i - 1] && v >= hbuf[i + 1] && v > hbuf[i - 2] * 1.15) {
+          hctx.beginPath();
+          hctx.arc(padL + i * step, yFor(v), 2.2, 0, Math.PI * 2);
+          hctx.fillStyle = '#ffffff';
+          hctx.fill();
+          hctx.fillStyle = color;
+        }
+      }
+    }
+  }
+
+  // 最新值游标：静止在零电平时不画，避免在线上留下一个“线头”白点
+  hctx.shadowBlur = 0;
+  const latest = hbuf[hbuf.length - 1];
+  if (latest > 0.02) {
+    hctx.beginPath();
+    hctx.arc(padL + drawW - 2, yFor(latest), 2.6, 0, Math.PI * 2);
+    hctx.fillStyle = '#ffffff';
+    hctx.globalAlpha = 0.9;
+    hctx.fill();
+    hctx.globalAlpha = 1;
+  }
+  hctx.restore();
+}
+
+// 医院心电图单次心跳：P 波 + QRS 尖峰（含 Q/S 负波）+ T 波
+function beatShape(p) {
+  const g = (mu, sigma) => Math.exp(-((p - mu) ** 2) / (2 * sigma * sigma));
+  return (
+    0.12 * g(0.31, 0.02) +   // P 波
+    -0.09 * g(0.442, 0.006) + // Q 波（向下）
+    1.0 * g(0.465, 0.0045) +  // R 峰（更窄更尖）
+    -0.24 * g(0.488, 0.007) + // S 波（向下）
+    0.2 * g(0.62, 0.03)      // T 波
+  );
+}
+
+function hexAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
+
+/* ---- 同款渐变条：与实时框一致的圆角渐变条 + 峰值帽 + 倒影，整排向左滚动 ---- */
+let hbarVals = [];
+let hbarPeaks = [];
+let hbarSlide = 0;
+
+function ensureClassicBars() {
+  const n = Math.max(8, Math.min(96, Math.round(hparams.barCount)));
+  if (hbarVals.length !== n) {
+    hbarVals = new Array(n).fill(0);
+    hbarPeaks = new Array(n).fill(0);
+    hbarSlide = 0;
+  }
+}
+
+function hRoundRect(x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  hctx.beginPath();
+  hctx.moveTo(x + rr, y);
+  hctx.lineTo(x + w - rr, y);
+  hctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  hctx.lineTo(x + w, y + h - rr);
+  hctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  hctx.lineTo(x + rr, y + h);
+  hctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  hctx.lineTo(x, y + rr);
+  hctx.quadraticCurveTo(x, y, x + rr, y);
+  hctx.closePath();
+}
+
+function classicGradient(x, barW, h, midY) {
+  if (params.gradDir === 'horizontal') {
+    const g = hctx.createLinearGradient(0, 0, hw, 0);
+    g.addColorStop(0, params.colorTop);
+    g.addColorStop(1, params.colorBottom);
+    return g;
+  }
+  if (params.gradDir === 'vertical') {
+    const g = hctx.createLinearGradient(x, midY - h / 2, x, midY + h / 2);
+    g.addColorStop(0, params.colorTop);
+    g.addColorStop(1, params.colorBottom);
+    return g;
+  }
+  const g = hctx.createLinearGradient(x - barW, midY - h / 2, x + barW, midY + h / 2);
+  g.addColorStop(0, params.colorTop);
+  g.addColorStop(0.5, mix(params.colorTop, params.colorBottom, 0.5));
+  g.addColorStop(1, params.colorBottom);
+  return g;
+}
+
+function drawClassicBars(dt) {
+  ensureClassicBars();
+  const n = hbarVals.length;
+  const pad = Math.max(10, Math.min(60, params.padding));
+  const usable = Math.max(40, hw - pad * 2);
+  const slot = usable / n;
+
+  // 每滑过一个条宽，就补一条新数据，视觉上连续左移
+  hbarSlide += hparams.speed * dt;
+  while (hbarSlide >= slot) {
+    hbarSlide -= slot;
+    hbarVals.shift();
+    hbarVals.push(hval);
+    hbarPeaks.shift();
+    hbarPeaks.push(0);
+  }
+
+  const barW = Math.max(1, slot * params.barWidth);
+  const midY = hh / 2;
+  const amp = hh * 0.42 * hparams.zoom;
+
+  hctx.save();
+  if (params.glow > 0) {
+    hctx.shadowColor = params.colorTop;
+    hctx.shadowBlur = params.glow;
+  }
+
+  for (let i = 0; i < n; i += 1) {
+    const v = hbarVals[i];
+    const order = n - 1 - i; // 0 表示最右侧最新
+    const x = hw - pad - (order + 1) * slot + hbarSlide + (slot - barW) / 2;
+    if (x + barW < -2 || x > hw + 2) continue;
+
+    const h = Math.max(params.minHeight, v * amp * 2);
+    const y = midY - h / 2;
+
+    hctx.fillStyle = classicGradient(x, barW, h, midY);
+    hRoundRect(x, y, barW, h, params.radius);
+    hctx.fill();
+
+    if (params.reflection) {
+      hctx.globalAlpha = 0.16;
+      hRoundRect(x, midY, barW, Math.min(h * 0.32, hh / 2 - 6), params.radius);
+      hctx.fill();
+      hctx.globalAlpha = 1;
+    }
+
+    // 峰值帽：跟随实时框的开关与样式
+    hbarPeaks[i] = Math.max(v, hbarPeaks[i] - 0.5 * dt);
+    if (params.peaks) {
+      const capY = midY - hbarPeaks[i] * amp - 3;
+      hctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      if (params.mirror) {
+        hRoundRect(x, midY + hbarPeaks[i] * amp + 1, barW, 2, 1);
+        hctx.fill();
+      }
+      hRoundRect(x, capY, barW, 2, 1);
+      hctx.fill();
+    }
+  }
+
+  hctx.restore();
+}
+
+function setHistType(type) {
+  const allowed = ['ecg', 'wave', 'bars', 'area', 'mirror', 'dots', 'line'];
+  hparams.type = allowed.includes(type) ? type : 'ecg';
+  document.getElementById('histType').value = hparams.type;
+  document.querySelectorAll('[data-htype]').forEach((chip) => {
+    chip.classList.toggle('on', chip.dataset.htype === hparams.type);
+  });
+  updateHistParamRows();
+  syncOutput();
+}
+
+// 倒影参数行：关闭倒影时置灰并禁用
+function updateReflectionRows() {
+  document.querySelectorAll('[data-reflect]').forEach((row) => {
+    row.classList.toggle('disabled', !params.reflection);
+    row.querySelectorAll('input, button').forEach((el) => {
+      el.disabled = !params.reflection;
+    });
+  });
+}
+
+// 历史参数行可用性：类型不适用或柱宽模式不匹配时置灰并禁用
+function updateHistParamRows() {
+  document.querySelectorAll('[data-only]').forEach((row) => {
+    const typeOk = row.dataset.only.split(',').includes(hparams.type);
+    const modeOk = !row.dataset.mode || row.dataset.mode === hparams.barMode;
+    const active = typeOk && modeOk;
+    row.classList.toggle('disabled', !active);
+    row.querySelectorAll('input, button').forEach((el) => {
+      el.disabled = !active;
+    });
+  });
+}
+
+/* ---------------- 参数绑定 ---------------- */
+const bindings = [];
+
+function formatValue(key, value) {
+  if (key === 'freqFrom' || key === 'freqTo') return Math.round(value) + ' Hz';
+  if (key === 'peakHold') return Number(value).toFixed(2) + 's';
+  if (key === 'reflectionSkew') return Math.round(value) + '°';
+  if (key === 'barWidth' || key === 'attack' || key === 'release' || key === 'idle' || key === 'bgAlpha'
+    || key === 'reflectionRatio' || key === 'reflectionAlpha' || key === 'reflectionFade') {
+    return Number(value).toFixed(2);
+  }
+  if (key === 'gain' || key === 'peakFall') return Number(value).toFixed(1);
+  return String(Math.round(value));
+}
+
+function syncOutput() {
+  codeOut.value = JSON.stringify({ live: params, history: hparams }, null, 2);
+}
+
+function applyParam(key, value, fromUi) {
+  params[key] = value;
+  const label = document.querySelector('[data-v="' + key + '"]');
+  if (label) label.textContent = formatValue(key, value);
+  const input = document.querySelector('[data-p="' + key + '"]');
+  if (input && fromUi !== 'input') input.value = String(value);
+  if (key === 'barCount') resetArrays();
+  syncOutput();
+}
+
+/* ---------------- 参数悬浮说明 ---------------- */
+const TIPS_LIVE = {
+  barCount: '波形柱子的数量。越多越细腻，但绘制开销也越大。',
+  barWidth: '单根柱子的宽度占一格的百分比，越大柱子越粗。',
+  radius: '柱子端头的圆角半径，0 为直角。',
+  minHeight: '有信号时的最低柱高；完全静音时柱子整体收进零线，不再显示小点。',
+  padding: '波形左右两侧留出的空白像素，最大 160。',
+  padZero: '在整个画面上显示一条 0 电平基线，波形移动时中间不会显得空。',
+  padZeroFade: '零线的左右两端渐隐到透明，避免两端出现生硬的截断。',
+  gain: '频谱强度放大倍数。声音小、波形起不来时调大。',
+  attack: '声音变大时柱子向上生长的速度。',
+  release: '声音变小时柱子回落的速度。',
+  peakHold: '白色峰值帽在最高点停留的时间。',
+  peakFall: '峰值帽开始下落后的下落速度。',
+  idle: '没有音源（空闲状态）时，那条从右向左循环扫过的波的高度。接入麦克风/测试音/音乐后不起作用。',
+  freqFrom: '频谱映射的最低频率，低于该频率不参与绘制。',
+  freqTo: '频谱映射的最高频率。',
+  logFreq: '按对数划分频段，低频段更细、高频段更粗，更接近人耳听感。',
+  useMax: '每个频段取最大值而不是平均值，对短促声音更灵敏。',
+  colorTop: '渐变主色（上方/左侧）。',
+  colorBottom: '渐变次色（下方/右侧）。',
+  gradDir: '渐变方向：纵向（上亮下暗）、横向（左到右）或双向。',
+  glow: '柱子外发光半径，0 为不发光。',
+  bgAlpha: '画布背景的不透明度。',
+  peaks: '在柱顶显示白色峰值帽，标记最近的最高点。',
+  reflection: '在中线下方显示倒影；关闭后只显示上半部分。',
+  reflectionRatio: '倒影高度相对主柱高度的比例。',
+  reflectionSkew: '倒影的斜切角度，正值向右倾斜、负值向左倾斜。',
+  reflectionAlpha: '倒影的透明度，0 为完全不可见。',
+  reflectionFade: '倒影从上到下的渐隐程度，越大底部越淡。',
+  mirror: '同时在中线下方绘制峰值帽（需要开启倒影）。',
+  grid: '显示背景网格线。',
+};
+
+const TIPS_HIST = {
+  speed: '历史波形的滚动速度，同时也控制空闲波形的移动快慢（像素/秒）。',
+  gain: '历史包络的放大倍数，越大起伏越明显。',
+  smooth: '包络平滑程度，越大越顺滑、越迟钝。',
+  lineWidth: '线条类样式（心电图 / 平滑折线 / 填充声纹）的线宽。',
+  rightPad: '心电图右侧留出的空白比例，最大 50%。',
+  leftPad: '心电图左侧留出的空白比例，最大 50%，可与右侧不同。',
+  barWidth: '柱状样式的单根柱子宽度（像素）。',
+  barGap: '固定像素模式下两根柱子之间的空隙（像素）。',
+  barRatio: '柱宽占单个格子的比例，1 表示柱子紧贴无缝。',
+  zoom: '历史波形的纵向高度缩放。',
+  grid: '显示历史框的方格背景。',
+  marks: '在心电图的峰值处标记白点。',
+  idleBeat: '空闲时在心电图里显示一个心跳波形，一屏宽度一次，从右向左滚动；仅心电图空闲时生效。',
+  padZero: '在整个画面上显示一条 0 电平基线，波形移动时中间不会显得空。',
+  padZeroFade: '零线的左右两端渐隐到透明，避免两端出现生硬的截断。',
+  glow: '历史波形是否带发光效果。',
+};
+
+const TIPS_MISC = {
+  colorTop: '渐变主色，可点色块选择。',
+  colorBottom: '渐变次色，和主色组成柱体渐变。',
+  gradDir: '柱体渐变方向。',
+  histType: '选择历史波形的显示样式。',
+  barMode: '柱宽算法：固定像素（柱宽+柱间距）或按格子占比。',
+  histColor: '历史波形的颜色。',
+  preset_player: '一键套用音乐播放器风格的参数。',
+  preset_wake: '一键套用唤醒字幕条风格的参数（少柱、亮绿）。',
+  preset_neon: '一键套用霓虹风格（高发光、粉青渐变）。',
+  preset_minimal: '一键套用极简风格（细柱、无倒影）。',
+  preset_bigscreen: '一键套用大屏风格（粗柱、强发光）。',
+  micBtn: '开启/关闭麦克风采集，用真实说话声驱动波形。',
+  toneBtn: '440Hz 测试音，只驱动波形；需要出声时点「监听」。',
+  sweepBtn: '80Hz~8kHz 扫频，观察各频段反应。',
+  beatBtn: '120BPM 节拍脉冲测试。',
+  sysBtn: '捕获电脑正在播放的声音，共享时需勾选「分享音频」。',
+  musicBtn: '播放 tools/wave-editor/audio 里的音乐，或从本地选文件。',
+  wakeBtn: '模拟一次唤醒动效（提示音 + 状态条）。',
+  monitorBtn: '监听开关：让测试音/扫频/节拍真正出声。',
+  saveConfigBtn: '把当前参数保存到 tools/wave-editor/output 目录。',
+  copyBtn: '复制当前 {live, history} 参数 JSON。',
+  resetBtn: '载入工具根目录的 default-config.json，恢复默认参数。',
+  loadConfigBtn: '从 output 目录选择一份已保存的配置载入。',
+};
+
+function setTip(el, text) {
+  if (!el || !text) return;
+  el.title = text;
+  const box = el.closest('.row') || el.parentElement;
+  if (box && box !== el) box.title = text;
+}
+
+function applyTips() {
+  document.querySelectorAll('[data-p]').forEach((el) => setTip(el, TIPS_LIVE[el.dataset.p]));
+  document.querySelectorAll('[data-t]').forEach((el) => setTip(el, TIPS_LIVE[el.dataset.t]));
+  document.querySelectorAll('[data-hp]').forEach((el) => setTip(el, TIPS_HIST[el.dataset.hp]));
+  document.querySelectorAll('[data-ht]').forEach((el) => setTip(el, TIPS_HIST[el.dataset.ht]));
+  ['colorTop', 'colorBottom', 'gradDir', 'histType', 'barMode', 'histColor'].forEach((id) => {
+    setTip(document.getElementById(id), TIPS_MISC[id]);
+  });
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    setTip(btn, TIPS_MISC['preset_' + btn.dataset.preset]);
+  });
+  ['micBtn', 'toneBtn', 'sweepBtn', 'beatBtn', 'sysBtn', 'musicBtn', 'wakeBtn', 'monitorBtn',
+    'saveConfigBtn', 'copyBtn', 'resetBtn', 'loadConfigBtn'].forEach((id) => {
+    setTip(document.getElementById(id), TIPS_MISC[id]);
+  });
+}
+
+function initControls() {
+  document.querySelectorAll('[data-p]').forEach((input) => {
+    const key = input.dataset.p;
+    input.value = String(params[key]);
+    bindings.push(input);
+    input.addEventListener('input', () => {
+      const isFloat = ['barWidth', 'attack', 'release', 'peakHold', 'peakFall', 'gain', 'bgAlpha', 'idle'].includes(key);
+      applyParam(key, isFloat ? Number(input.value) : Number(input.value), 'input');
+    });
+  });
+
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    const key = el.dataset.t;
+    el.classList.toggle('on', Boolean(params[key]));
+    el.addEventListener('click', () => {
+      params[key] = !params[key];
+      el.classList.toggle('on', params[key]);
+      updateReflectionRows();
+      syncOutput();
+    });
+  });
+
+  document.getElementById('colorTop').addEventListener('input', (e) => {
+    params.colorTop = e.target.value;
+    syncOutput();
+  });
+  document.getElementById('colorBottom').addEventListener('input', (e) => {
+    params.colorBottom = e.target.value;
+    syncOutput();
+  });
+  document.getElementById('gradDir').addEventListener('change', (e) => {
+    params.gradDir = e.target.value;
+    syncOutput();
+  });
+
+  // 历史波形参数
+  document.querySelectorAll('[data-hp]').forEach((input) => {
+    const key = input.dataset.hp;
+    input.value = String(hparams[key]);
+    input.addEventListener('input', () => {
+      hparams[key] = Number(input.value);
+      const label = document.querySelector('[data-hv="' + key + '"]');
+      if (label) {
+        if (key === 'speed') label.textContent = Math.round(hparams.speed) + ' px/s';
+        else if (key === 'barCount') label.textContent = Math.round(hparams.barCount);
+        else if (key === 'barWidth') label.textContent = Number(hparams.barWidth).toFixed(1) + ' px';
+        else if (key === 'barGap') label.textContent = Math.round(hparams.barGap) + ' px';
+        else if (key === 'leftPad' || key === 'rightPad') label.textContent = Math.round(hparams[key]) + '%';
+        else label.textContent = Number(hparams[key]).toFixed(2);
+      }
+      if (key === 'speed') histBadge.innerHTML = '速度 <b>' + Math.round(hparams.speed) + '</b> px/s';
+      syncOutput();
+    });
+  });
+
+  document.querySelectorAll('[data-ht]').forEach((el) => {
+    const key = el.dataset.ht;
+    el.classList.toggle('on', Boolean(hparams[key]));
+    el.addEventListener('click', () => {
+      hparams[key] = !hparams[key];
+      el.classList.toggle('on', hparams[key]);
+      syncOutput();
+    });
+  });
+
+  document.querySelectorAll('[data-htype]').forEach((chip) => {
+    chip.addEventListener('click', () => setHistType(chip.dataset.htype));
+  });
+
+  document.getElementById('histType').addEventListener('change', (e) => setHistType(e.target.value));
+
+  document.getElementById('barMode').addEventListener('change', (e) => {
+    hparams.barMode = e.target.value === 'ratio' ? 'ratio' : 'px';
+    updateHistParamRows();
+    syncOutput();
+  });
+
+  document.getElementById('histColor').addEventListener('input', (e) => {
+    hparams.color = e.target.value;
+    syncOutput();
+  });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = PRESETS[btn.dataset.preset];
+      if (preset) applyPreset(preset);
+    });
+  });
+
+  document.getElementById('micBtn').addEventListener('click', () => {
+    if (sourceMode === 'mic') stopAllSources();
+    else startMic();
+  });
+  document.getElementById('toneBtn').addEventListener('click', () => {
+    if (sourceMode === 'tone') stopAllSources();
+    else startTone();
+  });
+  document.getElementById('sweepBtn').addEventListener('click', () => {
+    if (sourceMode === 'sweep') stopAllSources();
+    else startSweep();
+  });
+  document.getElementById('beatBtn').addEventListener('click', () => {
+    if (sourceMode === 'beat') stopAllSources();
+    else startBeat();
+  });
+
+  document.getElementById('sysBtn').addEventListener('click', startSystemAudio);
+  document.getElementById('musicBtn').addEventListener('click', openAudioPicker);
+
+  document.getElementById('audioModalClose').addEventListener('click', closeAudioPicker);
+  document.getElementById('audioModal').addEventListener('click', (event) => {
+    if (event.target.id === 'audioModal') closeAudioPicker();
+  });
+  document.getElementById('pickAudioBtn').addEventListener('click', () => {
+    document.getElementById('audioFileInput').click();
+  });
+  document.getElementById('audioFileInput').addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    closeAudioPicker();
+    const url = URL.createObjectURL(file);
+    playMusicSource(url, file.name, url);
+  });
+
+  document.getElementById('wakeBtn').addEventListener('click', () => {
+    playChime();
+    setStatus('我在，请说…', 'listening');
+    toast('模拟唤醒已触发');
+  });
+
+  document.getElementById('monitorBtn').addEventListener('click', () => {
+    ensureAudio();
+    setMonitor(!monitorOn);
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    const text = codeOut.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('参数已复制到剪贴板');
+    } catch {
+      codeOut.select();
+      document.execCommand('copy');
+      toast('参数已选中，可手动复制');
+    }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => loadDefaults(false));
+
+  document.getElementById('loadConfigBtn').addEventListener('click', openConfigPicker);
+
+  document.getElementById('configModalClose').addEventListener('click', closeConfigPicker);
+  document.getElementById('configModal').addEventListener('click', (event) => {
+    if (event.target.id === 'configModal') closeConfigPicker();
+  });
+  document.getElementById('pickFileBtn').addEventListener('click', () => {
+    document.getElementById('configFileInput').click();
+  });
+  document.getElementById('configFileInput').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (file) await loadConfigFromFile(file);
+  });
+
+  // 支持把保存好的 .json 直接拖进页面载入
+  const dropOverlay = document.getElementById('dropOverlay');
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (event) => {
+    if (!event.dataTransfer || !Array.from(event.dataTransfer.types).includes('Files')) return;
+    dragDepth += 1;
+    dropOverlay.classList.add('show');
+  });
+  window.addEventListener('dragover', (event) => event.preventDefault());
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) dropOverlay.classList.remove('show');
+  });
+  window.addEventListener('drop', async (event) => {
+    event.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove('show');
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) await loadConfigFromFile(file);
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeConfigPicker();
+      closeAudioPicker();
+    }
+  });
+
+  document.getElementById('saveConfigBtn').addEventListener('click', saveWaveConfig);
+
+  attachResetButtons();
+  updateReflectionRows();
+  applyTips();
+}
+
+function applyPreset(preset) {
+  params = { ...preset };
+  Object.keys(params).forEach((key) => {
+    const label = document.querySelector('[data-v="' + key + '"]');
+    if (label) label.textContent = formatValue(key, params[key]);
+    const input = document.querySelector('[data-p="' + key + '"]');
+    if (input) input.value = String(params[key]);
+  });
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    el.classList.toggle('on', Boolean(params[el.dataset.t]));
+  });
+  document.getElementById('colorTop').value = params.colorTop;
+  document.getElementById('colorBottom').value = params.colorBottom;
+  document.getElementById('gradDir').value = params.gradDir;
+  resetArrays();
+  updateReflectionRows();
+  syncOutput();
+}
+
+/* ---------------- 保存 / 载入配置 ---------------- */
+async function saveWaveConfig() {
+  const btn = document.getElementById('saveConfigBtn');
+  const payload = {
+    live: params,
+    history: hparams,
+    savedAt: new Date().toISOString(),
+  };
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/save-wave-config', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data && data.error ? data.error : '保存失败');
+    toast('已保存：' + data.file);
+    document.getElementById('savePathHint').innerHTML =
+      '已保存：<b>' + data.path + '</b>；点「加载配置」会读取 output 目录中最近保存的一份。';
+  } catch (error) {
+    // 非本地服务（例如直接双击打开）时退化为下载文件
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'wave-config-' + Date.now() + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('无法写入目录，已改为下载 JSON 文件');
+    } catch {
+      toast('保存失败：' + (error && error.message ? error.message : error));
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// 载入配置：默认读取 output 中最近保存的一份，也可指定文件名
+async function loadWaveConfig(file, options = {}) {
+  try {
+    const url = file ? '/api/wave-config?file=' + encodeURIComponent(file) : '/api/wave-config';
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (data && data.live) applyPreset({ ...DEFAULTS, ...data.live });
+    if (data && data.history) applyHistoryParams({ ...HIST_DEFAULTS, ...data.history });
+    setBaseline(params, hparams);
+    if (!options.silent) toast('已加载配置' + (file ? '：' + file : '（output 中最近一份）'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 重置：读取工具根目录的 default-config.json
+async function loadDefaults(silent) {
+  let ok = false;
+  try {
+    const res = await fetch('/api/default-config', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.live) applyPreset({ ...DEFAULTS, ...data.live });
+      if (data && data.history) applyHistoryParams({ ...HIST_DEFAULTS, ...data.history });
+      ok = true;
+    }
+  } catch {
+    // 忽略，回退到内置默认值
+  }
+  if (!ok) {
+    applyPreset({ ...DEFAULTS });
+    applyHistoryParams({ ...HIST_DEFAULTS });
+  }
+  setBaseline(params, hparams);
+  if (!silent) toast(ok ? '已重置为 default-config.json' : '已重置为内置默认参数');
+}
+
+function setBaseline(live, history) {
+  baseline.live = { ...live };
+  baseline.history = { ...history };
+}
+
+/* ---------------- 选择 / 拖入配置文件 ---------------- */
+function closeConfigPicker() {
+  document.getElementById('configModal').hidden = true;
+}
+
+async function openConfigPicker() {
+  const modal = document.getElementById('configModal');
+  const list = document.getElementById('configList');
+  const dirHint = document.getElementById('configDirHint');
+  list.innerHTML = '<div class="config-empty">读取中…</div>';
+  modal.hidden = false;
+  try {
+    const res = await fetch('/api/wave-configs', { cache: 'no-store' });
+    const data = await res.json();
+    dirHint.textContent = data.dir || '';
+    const files = data.files || [];
+    if (!files.length) {
+      list.innerHTML = '<div class="config-empty">output 目录还没有保存过配置，先点「保存」或拖入一个 .json 文件。</div>';
+      return;
+    }
+    list.innerHTML = '';
+    files.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'config-item';
+      const name = document.createElement('span');
+      name.textContent = item.file;
+      const time = document.createElement('span');
+      time.className = 'time';
+      time.textContent = new Date(item.mtime).toLocaleString();
+      btn.append(name, time);
+      btn.addEventListener('click', async () => {
+        closeConfigPicker();
+        const ok = await loadWaveConfig(item.file);
+        if (!ok) toast('载入失败：' + item.file);
+      });
+      list.appendChild(btn);
+    });
+  } catch {
+    list.innerHTML = '<div class="config-empty">无法读取配置列表（是否已启动本地服务？）</div>';
+  }
+}
+
+// 校验并收敛外部配置：类型不对或超范围的参数直接忽略，避免改坏界面
+function sanitizeConfig(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('不是有效的 JSON 对象');
+  const srcLive = raw.live && typeof raw.live === 'object' ? raw.live : null;
+  const srcHistory = raw.history && typeof raw.history === 'object' ? raw.history : null;
+  if (!srcLive && !srcHistory) throw new Error('缺少 live / history 字段');
+
+  const live = { ...DEFAULTS };
+  const history = { ...HIST_DEFAULTS };
+  const toNumber = (value, input) => {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return undefined;
+    let result = num;
+    const min = input ? Number(input.min) : NaN;
+    const max = input ? Number(input.max) : NaN;
+    if (Number.isFinite(min)) result = Math.max(min, result);
+    if (Number.isFinite(max)) result = Math.min(max, result);
+    return result;
+  };
+  const isHex = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
+  if (srcLive) {
+    document.querySelectorAll('[data-p]').forEach((input) => {
+      const key = input.dataset.p;
+      if (srcLive[key] === undefined) return;
+      const num = toNumber(srcLive[key], input);
+      if (num !== undefined) live[key] = num;
+    });
+    document.querySelectorAll('[data-t]').forEach((el) => {
+      const key = el.dataset.t;
+      if (typeof srcLive[key] === 'boolean') live[key] = srcLive[key];
+    });
+    if (isHex(srcLive.colorTop)) live.colorTop = srcLive.colorTop;
+    if (isHex(srcLive.colorBottom)) live.colorBottom = srcLive.colorBottom;
+    if (['vertical', 'horizontal', 'both'].includes(srcLive.gradDir)) live.gradDir = srcLive.gradDir;
+  }
+
+  if (srcHistory) {
+    document.querySelectorAll('[data-hp]').forEach((input) => {
+      const key = input.dataset.hp;
+      if (srcHistory[key] === undefined) return;
+      const num = toNumber(srcHistory[key], input);
+      if (num !== undefined) history[key] = num;
+    });
+    document.querySelectorAll('[data-ht]').forEach((el) => {
+      const key = el.dataset.ht;
+      if (typeof srcHistory[key] === 'boolean') history[key] = srcHistory[key];
+    });
+    if (['ecg', 'wave', 'bars', 'area', 'mirror', 'dots', 'line'].includes(srcHistory.type)) history.type = srcHistory.type;
+    if (['px', 'ratio'].includes(srcHistory.barMode)) history.barMode = srcHistory.barMode;
+    if (isHex(srcHistory.color)) history.color = srcHistory.color;
+  }
+
+  return { live, history };
+}
+
+function applyConfigData(live, history) {
+  applyPreset({ ...DEFAULTS, ...live });
+  applyHistoryParams({ ...HIST_DEFAULTS, ...history });
+  setBaseline(params, hparams);
+}
+
+async function loadConfigFromFile(file) {
+  if (!file) return;
+  if (!/\.json$/i.test(file.name)) {
+    toast('只支持 .json 配置文件');
+    return;
+  }
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const { live, history } = sanitizeConfig(data);
+    applyConfigData(live, history);
+    closeConfigPicker();
+    toast('已载入配置：' + file.name);
+  } catch (error) {
+    toast('载入失败：' + (error && error.message ? error.message : error));
+  }
+}
+
+/* ---------------- 测试音乐 ---------------- */
+function closeAudioPicker() {
+  document.getElementById('audioModal').hidden = true;
+}
+
+async function openAudioPicker() {
+  const list = document.getElementById('audioList');
+  const dirHint = document.getElementById('audioDirHint');
+  const modal = document.getElementById('audioModal');
+  list.innerHTML = '<div class="config-empty">读取中…</div>';
+  modal.hidden = false;
+
+  const addStopItem = () => {
+    if (sourceMode !== 'music') return null;
+    const stop = document.createElement('button');
+    stop.type = 'button';
+    stop.className = 'config-item';
+    stop.textContent = '■ 停止播放';
+    stop.addEventListener('click', () => {
+      stopAllSources();
+      closeAudioPicker();
+      toast('已停止播放');
+    });
+    list.appendChild(stop);
+  };
+
+  try {
+    const res = await fetch('/api/audio-files', { cache: 'no-store' });
+    const data = await res.json();
+    dirHint.textContent = data.dir || '';
+    const files = data.files || [];
+    list.innerHTML = '';
+    if (!files.length) {
+      list.innerHTML =
+        '<div class="config-empty">audio 目录还没有音频。把音乐（如 War3 人族背景音乐 mp3 / wav / ogg / m4a / flac）放进该目录，或用下方「从本地文件选择…」。</div>';
+    } else {
+      files.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'config-item';
+        const name = document.createElement('span');
+        name.textContent = item.file;
+        const size = document.createElement('span');
+        size.className = 'time';
+        size.textContent = (item.size / 1024 / 1024).toFixed(1) + ' MB';
+        btn.append(name, size);
+        btn.addEventListener('click', () => {
+          closeAudioPicker();
+          playMusicSource('/audio/' + encodeURIComponent(item.file), item.file);
+        });
+        list.appendChild(btn);
+      });
+    }
+    addStopItem();
+  } catch {
+    list.innerHTML = '<div class="config-empty">无法读取音频目录（是否已启动本地服务？）</div>';
+  }
+}
+
+function syncHistoryLabels() {
+  document.querySelectorAll('[data-hp]').forEach((input) => {
+    const key = input.dataset.hp;
+    const label = document.querySelector('[data-hv="' + key + '"]');
+    if (!label) return;
+    if (key === 'speed') label.textContent = Math.round(hparams.speed) + ' px/s';
+    else if (key === 'barCount') label.textContent = Math.round(hparams.barCount);
+    else if (key === 'barWidth') label.textContent = Number(hparams.barWidth).toFixed(1) + ' px';
+    else if (key === 'barGap') label.textContent = Math.round(hparams.barGap) + ' px';
+    else if (key === 'leftPad' || key === 'rightPad') label.textContent = Math.round(hparams[key]) + '%';
+    else label.textContent = Number(hparams[key]).toFixed(2);
+  });
+  histBadge.innerHTML = '速度 <b>' + Math.round(hparams.speed) + '</b> px/s';
+}
+
+function makeResetBtn(title, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'reset-one';
+  btn.title = '还原为载入配置时的值（只重置这一个参数）';
+  btn.textContent = '↺';
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onClick();
+  });
+  return btn;
+}
+
+function resetLiveParam(key) {
+  const value = baseline.live[key];
+  if (value === undefined) return;
+  params[key] = value;
+  const label = document.querySelector('[data-v="' + key + '"]');
+  if (label) label.textContent = formatValue(key, value);
+  const input = document.querySelector('[data-p="' + key + '"]');
+  if (input) input.value = String(value);
+  const toggle = document.querySelector('[data-t="' + key + '"]');
+  if (toggle) toggle.classList.toggle('on', Boolean(value));
+  if (key === 'colorTop' || key === 'colorBottom') document.getElementById(key).value = value;
+  if (key === 'gradDir') document.getElementById('gradDir').value = value;
+  if (key === 'barCount') resetArrays();
+  syncOutput();
+  toast('已重置：' + key);
+}
+
+function resetHistoryParam(key) {
+  const value = baseline.history[key];
+  if (value === undefined) return;
+  if (key === 'type') {
+    setHistType(value);
+    toast('已重置：历史波形类型');
+    return;
+  }
+  hparams[key] = value;
+  const input = document.querySelector('[data-hp="' + key + '"]');
+  if (input) input.value = String(value);
+  const toggle = document.querySelector('[data-ht="' + key + '"]');
+  if (toggle) toggle.classList.toggle('on', Boolean(value));
+  if (key === 'color') document.getElementById('histColor').value = value;
+  syncHistoryLabels();
+  syncOutput();
+  toast('已重置：' + key);
+}
+
+// 给每个参数挂一个单独的重置按钮（还原成载入时的值）
+function attachResetButtons() {
+  const addToLabel = (selector, isHistory) => {
+    document.querySelectorAll(selector).forEach((input) => {
+      const row = input.closest('.row');
+      const label = row && row.querySelector('.label');
+      if (!label) return;
+      const key = isHistory ? input.dataset.hp : input.dataset.p;
+      label.appendChild(
+        makeResetBtn('重置为载入值', () => (isHistory ? resetHistoryParam(key) : resetLiveParam(key)))
+      );
+    });
+  };
+  addToLabel('[data-p]', false);
+  addToLabel('[data-hp]', true);
+
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    el.parentElement.appendChild(makeResetBtn('重置为载入值', () => resetLiveParam(el.dataset.t)));
+  });
+  document.querySelectorAll('[data-ht]').forEach((el) => {
+    el.parentElement.appendChild(makeResetBtn('重置为载入值', () => resetHistoryParam(el.dataset.ht)));
+  });
+
+  const colorBox = document.getElementById('colorTop').closest('.inline').querySelector('.colors');
+  colorBox.appendChild(makeResetBtn('重置为载入时的颜色', () => {
+    params.colorTop = baseline.live.colorTop;
+    params.colorBottom = baseline.live.colorBottom;
+    document.getElementById('colorTop').value = params.colorTop;
+    document.getElementById('colorBottom').value = params.colorBottom;
+    syncOutput();
+    toast('已重置：颜色');
+  }));
+
+  document
+    .getElementById('gradDir')
+    .closest('.row')
+    .querySelector('.label')
+    .appendChild(makeResetBtn('重置为载入值', () => resetLiveParam('gradDir')));
+
+  document
+    .getElementById('histType')
+    .closest('.row')
+    .querySelector('.label')
+    .appendChild(makeResetBtn('重置为载入值', () => resetHistoryParam('type')));
+
+  document
+    .getElementById('barMode')
+    .closest('.row')
+    .querySelector('.label')
+    .appendChild(makeResetBtn('重置为载入值', () => {
+      hparams.barMode = baseline.history.barMode;
+      document.getElementById('barMode').value = hparams.barMode;
+      updateHistParamRows();
+      syncOutput();
+      toast('已重置：柱宽模式');
+    }));
+
+  document
+    .getElementById('histColor')
+    .closest('.inline')
+    .querySelector('.colors')
+    .appendChild(makeResetBtn('重置为载入值', () => resetHistoryParam('color')));
+}
+
+function applyHistoryParams(next) {
+  hparams = { ...next };
+  document.querySelectorAll('[data-hp]').forEach((input) => {
+    input.value = String(hparams[input.dataset.hp]);
+  });
+  document.querySelectorAll('[data-ht]').forEach((el) => {
+    el.classList.toggle('on', Boolean(hparams[el.dataset.ht]));
+  });
+  document.getElementById('histColor').value = hparams.color;
+  document.getElementById('barMode').value = hparams.barMode;
+  setHistType(hparams.type);
+  syncHistoryLabels();
+}
+
+/* ---------------- 启动 ---------------- */
+window.addEventListener('resize', resize);
+window.addEventListener('resize', resizeHistory);
+resize();
+resizeHistory();
+resetArrays();
+initControls();
+syncOutput();
+(async () => {
+  // 优先载入 output 中最近保存的配置，没有则使用工具根目录的 default-config.json
+  const loaded = await loadWaveConfig(undefined, { silent: true });
+  if (!loaded) await loadDefaults(true);
+})();
+requestAnimationFrame(frame);
+
+// 页面切到后台时只停掉会持续发声的合成测试音，避免一直发出低频嗡声；
+// 音乐和电脑声音继续播放，切回来不用重新点播放
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (sourceMode === 'tone' || sourceMode === 'sweep' || sourceMode === 'beat')) {
+    stopAllSources();
+  }
+});
+
+// 页面打开即播放一次轻量演示，避免空白
+document.addEventListener('click', function once() {
+  document.removeEventListener('click', once);
+}, { once: true });
+</script>
+</body>
+</html>
