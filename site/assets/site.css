@@ -1389,33 +1389,43 @@ mark.hl {
    主题切换按钮
    -------------------------------------------------------------------------- */
 
+/* 反色按钮：深色主题下按钮为浅色，浅色主题下按钮为深色 */
 .theme-toggle {
   display: inline-grid;
   place-items: center;
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: 9px;
-  background: rgba(148, 163, 184, 0.08);
-  color: var(--text-dim);
+  background: #e7eef9;
+  color: #0b1526;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
+.theme-icon {
+  display: block;
+  line-height: 1;
+  transform: translateY(1px);
+}
+
 .theme-toggle:hover {
-  color: var(--text);
-  border-color: rgba(56, 189, 248, 0.5);
+  background: #ffffff;
+  border-color: rgba(56, 189, 248, 0.75);
 }
 
 html[data-theme="light"] .theme-toggle {
-  background: rgba(15, 23, 42, 0.05);
+  background: #0d1a2b;
+  color: #f4f8fd;
+  border-color: rgba(15, 23, 42, 0.85);
 }
 
 html[data-theme="light"] .theme-toggle:hover {
-  border-color: rgba(2, 132, 199, 0.5);
+  background: #14263d;
+  border-color: rgba(2, 132, 199, 0.85);
 }
 
 /* --------------------------------------------------------------------------
