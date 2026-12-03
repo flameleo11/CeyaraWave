@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<script>
+  (function () {
+    try {
+      if (localStorage.getItem("ww-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (err) { /* 忽略 */ }
+  })();
+</script>
 <title>Wake Wave｜语音、音乐波形可视化调试工具</title>
 <meta name="description" content="Wake Wave 是一个可离线运行的语音、音乐波形可视化调试工具：实时频谱 + 历史滚动波形，调出心仪的波形效果后导出 JSON 配置，用 WaveSDK 接入网页，实现悬浮、拖拽式展示。">
 <meta name="keywords" content="波形编辑器, 语音波形, 音乐可视化, 音频可视化, Canvas 波形, WebAudio, 频谱, 悬浮波形, 可拖拽组件, SDK, waveform, audio visualizer">
@@ -87,6 +96,9 @@
       <a href="docs.html">文档</a>
       <a href="../index.html">编辑器</a>
       <a class="nav-cta" href="https://github.com/flameleo11/wave-editor" target="_blank" rel="noopener">GitHub ↗</a>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色 / 浅色主题" title="切换深色 / 浅色">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
     </nav>
   </div>
 </header>

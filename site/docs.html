@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<script>
+  (function () {
+    try {
+      if (localStorage.getItem("ww-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (err) { /* 忽略 */ }
+  })();
+</script>
 <title>接入文档 · Wake Wave 波形编辑器与 WaveSDK</title>
 <meta name="description" content="Wake Wave / WaveSDK 接入帮助：环境要求、配置导出、SDK 复制、最小示例、单波形嵌入、悬浮/透明/拖拽、live 与 history 用法、麦克风/网页声音/音频文件/AnalyserNode 接入、完整 API、配置字段表与常见问题。">
 <meta name="keywords" content="WaveSDK 文档, 波形接入, WebAudio 频谱, canvas 波形, live history, 音频可视化教程, waveform SDK">
@@ -99,6 +108,9 @@
       <kbd class="search-kbd">/</kbd>
       <button class="search-clear" id="docSearchClear" type="button" title="清除搜索" aria-label="清除搜索">×</button>
     </div>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色 / 浅色主题" title="切换深色 / 浅色">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
   </div>
 </header>
 

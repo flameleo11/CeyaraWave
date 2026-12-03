@@ -28,6 +28,25 @@
     system-ui, -apple-system, sans-serif;
 }
 
+/* 浅色主题：方便对比透明、悬浮效果 */
+html[data-theme="light"] {
+  --bg: #f4f8fd;
+  --bg-deep: #e9f0f9;
+  --panel: #ffffff;
+  --panel-2: #eef3fa;
+  --panel-3: #f8fafd;
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.18);
+  --text: #0d1a2b;
+  --text-dim: #35455c;
+  --muted: #5f7089;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.1);
+  --accent-2: #0ea5e9;
+  --accent-3: #4f46e5;
+  --shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1364,4 +1383,193 @@ mark.hl {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* --------------------------------------------------------------------------
+   主题切换按钮
+   -------------------------------------------------------------------------- */
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+html[data-theme="light"] .theme-toggle {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .theme-toggle:hover {
+  border-color: rgba(2, 132, 199, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   浅色主题覆盖（深色硬编码背景）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(900px 560px at 88% 4%, rgba(99, 102, 241, 0.12), transparent 62%),
+    var(--bg);
+}
+
+html[data-theme="light"] .site-nav {
+  background: rgba(247, 250, 254, 0.86);
+}
+
+html[data-theme="light"] .doc-topbar {
+  background: rgba(247, 250, 254, 0.92);
+}
+
+html[data-theme="light"] .nav-links a:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .hero-badge {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+}
+
+html[data-theme="light"] .btn-ghost {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .btn-ghost:hover {
+  background: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .chip {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .hero-figure {
+  border-color: rgba(2, 132, 199, 0.22);
+  background: linear-gradient(180deg, #ffffff, #f1f7fe);
+}
+
+html[data-theme="light"] .hero-wave {
+  background: radial-gradient(62% 90% at 50% 115%, rgba(56, 189, 248, 0.18), transparent 70%),
+    #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .card {
+  background: linear-gradient(180deg, #ffffff, #f5f9ff);
+}
+
+html[data-theme="light"] .preview-shell {
+  background: linear-gradient(180deg, #ffffff, #f2f8ff);
+}
+
+html[data-theme="light"] .preview-btn {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .preview-btn.on {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.5);
+  color: #075985;
+}
+
+/* 浅色下预览画布底：露出浅色背景，便于对比透明效果 */
+html[data-theme="light"] .wave-box {
+  background: #edf4fc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .scene {
+  background: #ffffff;
+}
+
+html[data-theme="light"] .users {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="light"] .download-card {
+  background: linear-gradient(180deg, #ffffff, #f5f9ff);
+}
+
+html[data-theme="light"] .site-footer {
+  background: rgba(233, 240, 249, 0.8);
+}
+
+html[data-theme="light"] .code-card .code-head {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .search input {
+  background: #ffffff;
+}
+
+html[data-theme="light"] .search input::placeholder {
+  color: #8b9bb1;
+}
+
+html[data-theme="light"] .search-clear {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .search-clear:hover {
+  background: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .doc-intro {
+  background: linear-gradient(180deg, #ffffff, #f3f8ff);
+}
+
+html[data-theme="light"] .doc-toc a:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .doc-toc a.is-active {
+  background: rgba(2, 132, 199, 0.08);
+}
+
+html[data-theme="light"] .doc-block .note {
+  background: rgba(2, 132, 199, 0.06);
+}
+
+html[data-theme="light"] thead th {
+  background: #eaf1fa;
+}
+
+html[data-theme="light"] tbody tr:hover td {
+  background: rgba(2, 132, 199, 0.05);
+}
+
+/* 代码块在全站统一保留深色，浅色下对比更清晰 */
+html[data-theme="light"] pre,
+html[data-theme="light"] .code-card pre {
+  background: #0f1b2d;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #dbe7f6;
+}
+
+/* 行内代码：浅色下改为深蓝字，避免浅蓝字看不清 */
+html[data-theme="light"] code {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.09);
+  border-color: rgba(2, 132, 199, 0.22);
+}
+
+html[data-theme="light"] pre code {
+  color: inherit;
+  background: none;
+  border: 0;
 }

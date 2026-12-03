@@ -411,11 +411,22 @@
 
     if (!controls) return;
 
+    // 浅色主题下让画布透明，露出浅色底，便于对比透明 / 悬浮效果
+    function syncPreviewBackground() {
+      var light = document.documentElement.getAttribute("data-theme") === "light";
+      if (live) live.setTransparent(light);
+      if (history) history.setTransparent(light);
+    }
+
+    syncPreviewBackground();
+    document.addEventListener("ww:themechange", syncPreviewBackground);
+
     var audioInput = document.getElementById("previewAudioInput");
     var buttons = Array.prototype.slice.call(controls.querySelectorAll(".preview-btn"));
     var mode = "demo";
     var busy = false;
-    var demoAudio = null;
+    var demoSource = null;
+    var demoBufferPromise = null;
     var demoCtx = null;
     var demoAnalyser = null;
     var session = null;
@@ -453,10 +464,11 @@
       session = null;
     }
 
-    function pauseDemo() {
-      if (demoAudio) {
-        try { demoAudio.pause(); } catch (err) { /* 忽略 */ }
-      }
+    function stopDemoSource() {
+      if (!demoSource) return;
+      try { demoSource.stop(); } catch (err) { /* 忽略 */ }
+      try { demoSource.disconnect(); } catch (err) { /* 忽略 */ }
+      demoSource = null;
     }
 
     function connectAnalyser(ctx, node) {
@@ -468,56 +480,59 @@
       history.setAudio(analyser);
     }
 
-    // 默认音源：一段本地语音，静音循环播放，只用来驱动波形
+    // 默认音源：一段本地语音，解码后循环播放，只送进分析器，页面不会出声
+    function getDemoBuffer() {
+      if (!demoBufferPromise) {
+        demoBufferPromise = fetch("assets/demo-voice.wav")
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.arrayBuffer();
+          })
+          .then(function (buf) { return demoCtx.decodeAudioData(buf); })
+          .catch(function () {
+            demoBufferPromise = null;
+            return null;
+          });
+      }
+      return demoBufferPromise;
+    }
+
     function startDemoVoice() {
       stopSession();
+      stopDemoSource();
 
-      if (!demoAudio) {
-        demoAudio = new Audio("assets/demo-voice.wav");
-        demoAudio.loop = true;
-        demoAudio.preload = "auto";
-      }
       if (!demoCtx) {
         var Ctor = AudioCtor();
         demoCtx = new Ctor();
-        var source = demoCtx.createMediaElementSource(demoAudio);
         demoAnalyser = demoCtx.createAnalyser();
         demoAnalyser.fftSize = 2048;
-        source.connect(demoAnalyser);
       }
 
-      // 先用 muted 满足浏览器自动播放策略，起播后再解除静音；
-      // 因为分析器不接 destination，页面依然不会出声。
-      demoAudio.muted = true;
-      demoAudio.currentTime = 0;
-      var playing = demoAudio.play();
-      var unmute = function () {
-        demoAudio.muted = false;
-      };
-      if (playing && playing.then) {
-        playing.then(function () {
-          window.setTimeout(unmute, 120);
-        }).catch(function () {
-          setStatus("点击或滚动页面开始演示语音", true);
-          unmute();
-        });
-      } else {
-        window.setTimeout(unmute, 120);
+      function fail(err) {
+        setStatus("演示语音不可用：" + (err && err.message ? err.message : err), true);
       }
-      var attach = function () {
-        live.setAudio(demoAnalyser);
-        history.setAudio(demoAnalyser);
-        setActive("demo");
-        setStatus("演示语音 · 静音播放");
-      };
+
+      function begin() {
+        return getDemoBuffer().then(function (buffer) {
+          if (!buffer) throw new Error("无法解码演示音频");
+          var src = demoCtx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+          src.connect(demoAnalyser);
+          src.start(0);
+          demoSource = src;
+          live.setAudio(demoAnalyser);
+          history.setAudio(demoAnalyser);
+          setActive("demo");
+          setStatus("演示语音 · 静音播放");
+        }).catch(fail);
+      }
 
       if (demoCtx.state === "running") {
-        attach();
+        begin();
       } else {
         setStatus("点击或滚动页面开始演示语音");
-        demoCtx.resume().then(attach).catch(function () {
-          setStatus("点击或滚动页面开始演示语音", true);
-        });
+        demoCtx.resume().then(begin).catch(fail);
       }
     }
 
@@ -590,7 +605,7 @@
           return;
         }
 
-        pauseDemo();
+        stopDemoSource();
         stopSession();
 
         if (next === "idle") {
@@ -613,7 +628,7 @@
         }
       } catch (err) {
         stopSession();
-        pauseDemo();
+        stopDemoSource();
         setActive("idle");
         setStatus("音频不可用：" + (err && err.message ? err.message : err), true);
       } finally {
@@ -649,18 +664,10 @@
       });
     }
 
-    // 静音自动播放通常被允许；若被策略拦截，等第一次交互后恢复播放
+    // 首次交互后再恢复音频上下文（浏览器自动播放策略）
     var resumeOnGesture = function () {
       var afterResume = function () {
-        if (mode === "demo" && demoAnalyser && demoAudio) {
-          demoAudio.muted = false;
-          if (demoAudio.paused) {
-            demoAudio.play().catch(function () { /* 忽略 */ });
-          }
-          live.setAudio(demoAnalyser);
-          history.setAudio(demoAnalyser);
-          setStatus("演示语音 · 静音播放");
-        }
+        if (mode === "demo" && !demoSource) startDemoVoice();
       };
       if (demoCtx && demoCtx.state === "suspended") {
         demoCtx.resume().then(afterResume).catch(function () { /* 忽略 */ });
@@ -689,10 +696,46 @@
   }
 
   /* ------------------------------------------------------------------------
+     主题切换（深色 / 浅色）
+     ------------------------------------------------------------------------ */
+
+  function initTheme() {
+    var root = document.documentElement;
+    var btn = document.getElementById("themeToggle");
+    var icon = btn ? btn.querySelector(".theme-icon") : null;
+
+    function isLight() {
+      return root.getAttribute("data-theme") === "light";
+    }
+
+    function paintIcon() {
+      if (icon) icon.textContent = isLight() ? "☀" : "☾";
+    }
+
+    paintIcon();
+
+    if (!btn) return;
+
+    btn.addEventListener("click", function () {
+      var next = isLight() ? "dark" : "light";
+      if (next === "light") root.setAttribute("data-theme", "light");
+      else root.removeAttribute("data-theme");
+      paintIcon();
+      try {
+        localStorage.setItem("ww-theme", next);
+      } catch (err) { /* 忽略 */ }
+      document.dispatchEvent(
+        new CustomEvent("ww:themechange", { detail: { theme: next } })
+      );
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      启动
      ------------------------------------------------------------------------ */
 
   function boot() {
+    initTheme();
     initDocSearch();
     initTocSpy();
     initHeroWave();
