@@ -9,6 +9,8 @@
 [GitHub](https://github.com/flameleo11/wave-editor) ·
 [Gitee](https://gitee.com/flameleo11/wave-editor)
 
+> 许可：**Apache-2.0**（可商用、可闭源集成）｜ 定制开发、专属技术支持：**flameleo11@163.com**
+
 <!-- 截图位：把编辑器截图放到 doc/screenshot-live.png 后，取消下一行注释即可 -->
 <!-- ![实时与历史波形](doc/screenshot-live.png) -->
 
@@ -120,6 +122,7 @@ wave-editor/                    # 仓库根目录
 ## 作者与许可
 
 - 作者：**flameleo11**（[GitHub](https://github.com/flameleo11)）
-- 仓库当前未声明开源许可证（`package.json` 为 `UNLICENSED`），默认保留所有权利。
-  如需在其它项目中使用，请先通过 Issues 联系作者确认授权范围。
+- 开源许可：**Apache License 2.0**，详见 [LICENSE](LICENSE)。允许商用、闭源集成、修改与再分发；使用时请保留版权与许可声明。
+- 商业服务：**定制开发、专属技术支持、高级功能插件、商业授权**，请联系 **flameleo11@163.com**。
+- 说明：开源版不限制闭源商用；商业合作面向需要定制、SLA 或专属支持的企业，属于可选的增值服务。
 - 更新：2026-12

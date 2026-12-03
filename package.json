@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "唤醒语音波形调试编辑器：实时频谱波形 + 历史滚动波形，可调参并保存 JSON 配置",
+  "author": "flameleo11 <flameleo11@163.com>",
   "main": "server.js",
   "homepage": "https://flameleo11.github.io/wave-editor/site/",
   "scripts": {
@@ -18,5 +19,5 @@
     "canvas",
     "webaudio"
   ],
-  "license": "UNLICENSED"
+  "license": "Apache-2.0"
 }

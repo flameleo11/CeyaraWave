@@ -1,6 +1,7 @@
 /* TEAM */
   作者: flameleo11
   角色: 设计与开发
+  邮箱: flameleo11@163.com
   主页: https://github.com/flameleo11
   仓库: https://gitee.com/flameleo11/wave-editor
         https://github.com/flameleo11/wave-editor

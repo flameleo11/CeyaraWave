@@ -36,6 +36,8 @@ jobs:
           cp -r examples _site/examples
           cp index.html _site/index.html
           cp README.md _site/README.md
+          cp LICENSE _site/LICENSE
+          cp NOTICE _site/NOTICE
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -13,7 +13,7 @@
 - 镜像：https://gitee.com/flameleo11/wave-editor
 - 更新：2026-12
 - 技术：单文件 HTML + Canvas 2D + Web Audio；SDK 为 UMD，零依赖，浏览器全局 `WaveSDK`
-- 许可：仓库未声明开源许可证，默认保留所有权利，复用前请先联系作者
+- 许可：Apache License 2.0（可商用、可闭源集成）；定制开发、专属技术支持：flameleo11@163.com
 
 ## 文件
 

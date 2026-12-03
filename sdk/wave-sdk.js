@@ -2,6 +2,13 @@
  * wave-sdk.js — 音波渲染 SDK（零依赖，UMD）
  * 读取 wave-editor 导出的配置（{ live, history, savedAt }），在任意页面渲染同款波形。
  * 浏览器：window.WaveSDK；CommonJS：module.exports。
+ *
+ * Copyright 2026 flameleo11
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ * 商业合作（定制开发 / 专属技术支持）：flameleo11@163.com
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
