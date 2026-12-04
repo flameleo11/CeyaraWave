@@ -50,6 +50,12 @@
     font-weight: 700;
     letter-spacing: .5px;
     margin-right: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .title small {
     display: block;
@@ -506,10 +512,10 @@
   <!-- 左侧：波形舞台 -->
   <section class="stage">
     <div class="toolbar">
-      <div class="title">
+      <a class="title" href="site/" title="返回 CeyaraWave 主页">
         CeyaraWave
         <small>波形编辑器 · 调试唤醒后的语音波形动效</small>
-      </div>
+      </a>
       <button id="micBtn" class="primary">开始麦克风</button>
       <button id="toneBtn">测试音</button>
       <button id="sweepBtn">扫频</button>
