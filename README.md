@@ -117,6 +117,7 @@ CeyaraWave/                    # 仓库根目录（本地目录 tools/wave-edito
 ├─ site/                       # 项目主页与文档（静态站点）
 │  ├─ index.html
 │  ├─ docs.html
+│  ├─ sitemap.html
 │  ├─ robots.txt / sitemap.xml / llms.txt / humans.txt
 │  └─ assets/ (site.css, docs.js)
 ├─ doc/                        # 开发设计说明
