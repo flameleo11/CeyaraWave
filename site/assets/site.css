@@ -870,15 +870,19 @@ kbd {
 .footer-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 34px 24px;
-  display: flex;
-  flex-wrap: wrap;
+  padding: 34px 24px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand meta"
+    "links meta";
+  grid-template-rows: auto 1fr;
   gap: 18px 40px;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: start;
 }
 
 .footer-brand {
+  grid-area: brand;
   max-width: 340px;
 }
 
@@ -889,21 +893,29 @@ kbd {
 }
 
 .footer-links {
+  grid-area: links;
+  align-self: end;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 22px;
   font-size: 13.5px;
 }
 
+/* 作者 / 合作 / 更新时间：固定在页脚右下角，颜色更淡一些 */
 .footer-meta {
-  color: var(--muted);
-  font-size: 12.5px;
+  grid-area: meta;
+  align-self: end;
+  justify-self: end;
   text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  opacity: 0.6;
 }
 
 .footer-meta b {
-  color: var(--text-dim);
-  font-weight: 600;
+  color: inherit;
+  font-weight: 500;
 }
 
 /* --------------------------------------------------------------------------
@@ -1396,10 +1408,16 @@ mark.hl {
   }
 
   .footer-inner {
-    flex-direction: column;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "brand"
+      "links"
+      "meta";
+    grid-template-rows: auto;
   }
 
   .footer-meta {
+    justify-self: start;
     text-align: left;
   }
 
