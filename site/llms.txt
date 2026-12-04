@@ -20,6 +20,7 @@
 - [编辑器](https://flameleo11.github.io/CeyaraWave/index.html)：调参、预览、保存/复制 JSON 配置
 - [接入文档](https://flameleo11.github.io/CeyaraWave/site/docs.html)：环境、示例、API、字段表、FAQ
 - [主页](https://flameleo11.github.io/CeyaraWave/site/)：特性、实时预览、快速接入
+- [站点地图](https://flameleo11.github.io/CeyaraWave/site/sitemap.html)：全部页面、SDK、示例与部署入口
 - [SDK](https://flameleo11.github.io/CeyaraWave/sdk/wave-sdk.js)：`sdk/wave-sdk.js`
 - [示例配置](https://flameleo11.github.io/CeyaraWave/sdk/sample-config.json)：`sdk/sample-config.json`
 - [SDK 演示页](https://flameleo11.github.io/CeyaraWave/examples/sdk-demo.html)：`examples/sdk-demo.html`（空闲 / 麦克风 / 网页声音 / 音频文件）

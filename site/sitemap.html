@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<script>
+  (function () {
+    try {
+      if (localStorage.getItem("ww-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (err) { /* 忽略 */ }
+  })();
+</script>
+<title>站点地图 · CeyaraWave</title>
+<meta name="description" content="CeyaraWave 站点地图：主页、接入文档、编辑器、WaveSDK、示例配置、三个可运行示例、许可与部署说明的完整入口。">
+<meta name="keywords" content="CeyaraWave 站点地图, WaveSDK 文档, 波形编辑器, 示例页面, GitHub Pages">
+<meta name="author" content="flameleo11">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#070b14">
+<link rel="canonical" href="https://flameleo11.github.io/CeyaraWave/site/sitemap.html">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CeyaraWave">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="站点地图 · CeyaraWave">
+<meta property="og:description" content="主页、文档、编辑器、SDK、示例与部署说明的完整入口。">
+<meta property="og:url" content="https://flameleo11.github.io/CeyaraWave/site/sitemap.html">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="站点地图 · CeyaraWave">
+<meta name="twitter:description" content="主页、文档、编辑器、SDK、示例与部署说明的完整入口。">
+
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "CeyaraWave 站点地图",
+      "url": "https://flameleo11.github.io/CeyaraWave/site/sitemap.html",
+      "inLanguage": "zh-CN",
+      "description": "CeyaraWave 主页、接入文档、编辑器、SDK、示例与部署说明的完整入口。",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "CeyaraWave",
+        "url": "https://flameleo11.github.io/CeyaraWave/site/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "主页", "item": "https://flameleo11.github.io/CeyaraWave/site/" },
+        { "@type": "ListItem", "position": 2, "name": "站点地图", "item": "https://flameleo11.github.io/CeyaraWave/site/sitemap.html" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "CeyaraWave 波形编辑器",
+      "url": "https://flameleo11.github.io/CeyaraWave/site/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "author": { "@type": "Person", "name": "flameleo11" }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="doc-topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="assets/logo.svg" alt="" />
+      <span class="brand-text">
+        CeyaraWave
+        <small>站点地图</small>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="导航">
+      <a href="index.html">主页</a>
+      <a href="docs.html">文档</a>
+      <a href="../index.html">编辑器</a>
+      <a href="https://github.com/flameleo11/CeyaraWave" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色 / 浅色主题" title="切换深色 / 浅色">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+  </div>
+</header>
+
+<div class="doc-layout">
+  <aside class="doc-toc" aria-label="站点地图目录">
+    <div class="toc-title">目录</div>
+    <a href="#pages">页面</a>
+    <a href="#sdk">SDK 与资源</a>
+    <a href="#examples">示例</a>
+    <a href="#seo">搜索与 AI</a>
+    <a href="#local">本地预览</a>
+    <a href="#deploy">部署说明</a>
+  </aside>
+
+  <main class="doc-main" id="docContent">
+
+    <div class="doc-intro">
+      <h1>站点地图</h1>
+      <p>
+        这里汇总 CeyaraWave 的所有页面与资源入口：主页、接入文档、编辑器、WaveSDK、示例配置、
+        三个可运行示例，以及许可和部署说明。每个链接都可以直接打开。
+      </p>
+      <p class="muted">在线根地址：https://flameleo11.github.io/CeyaraWave　·　更新：2026-12-04</p>
+    </div>
+
+    <!-- 页面 -->
+    <section class="doc-block" data-level="2" id="pages">
+      <h2>页面</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>页面</th><th>地址</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>项目主页</td>
+              <td><a href="index.html">/site/</a></td>
+              <td>特性介绍、SDK 实时预览、快速接入、下载入口</td>
+            </tr>
+            <tr>
+              <td>接入文档</td>
+              <td><a href="docs.html">/site/docs.html</a></td>
+              <td>配置导出、live / history、音频模式、API、字段表、FAQ，支持本地搜索</td>
+            </tr>
+            <tr>
+              <td>编辑器</td>
+              <td><a href="../index.html">/index.html</a></td>
+              <td>调参、实时预览、保存或复制 JSON 配置</td>
+            </tr>
+            <tr>
+              <td>站点地图</td>
+              <td><a href="sitemap.html">/site/sitemap.html</a></td>
+              <td>当前页面</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SDK 与资源 -->
+    <section class="doc-block" data-level="2" id="sdk">
+      <h2>SDK 与资源</h2>
+      <div class="download-grid">
+        <a class="download-card" href="../sdk/wave-sdk.js" download>
+          <span class="dl-tag">SDK</span>
+          <strong>wave-sdk.js</strong>
+          <span>零依赖 UMD，浏览器全局 WaveSDK，单文件接入。</span>
+          <span class="dl-path">sdk/wave-sdk.js</span>
+        </a>
+        <a class="download-card" href="../sdk/sample-config.json" download>
+          <span class="dl-tag">CONFIG</span>
+          <strong>sample-config.json</strong>
+          <span>示例配置，可直接作为接入起点。</span>
+          <span class="dl-path">sdk/sample-config.json</span>
+        </a>
+        <a class="download-card" href="../LICENSE">
+          <span class="dl-tag">LICENSE</span>
+          <strong>Apache-2.0</strong>
+          <span>允许商用、闭源集成、修改与再分发。</span>
+          <span class="dl-path">LICENSE</span>
+        </a>
+        <a class="download-card" href="../NOTICE">
+          <span class="dl-tag">NOTICE</span>
+          <strong>版权声明</strong>
+          <span>版权信息与商业合作联系方式。</span>
+          <span class="dl-path">NOTICE</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 示例 -->
+    <section class="doc-block" data-level="2" id="examples">
+      <h2>示例</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>示例</th><th>地址</th><th>内容</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>单波形嵌入</td>
+              <td><a href="../examples/embed.html">examples/embed.html</a></td>
+              <td>无按钮、无外框，直接嵌进卡片、弹窗或聊天气泡</td>
+            </tr>
+            <tr>
+              <td>SDK 完整演示</td>
+              <td><a href="../examples/sdk-demo.html">examples/sdk-demo.html</a></td>
+              <td>live + history、空闲、麦克风、网页声音、本地音频文件</td>
+            </tr>
+            <tr>
+              <td>悬浮 / 拖拽</td>
+              <td><a href="../examples/float-demo.html">examples/float-demo.html</a></td>
+              <td>悬浮、透明、拖拽、锁定、深浅主题切换</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        线上为静态托管：<code>sdk-demo.html</code> 的「配置下拉」依赖本地服务的
+        <code>/api/wave-configs</code> 接口，线上会自动降级为内置示例配置与本地文件选择；
+        其余功能（麦克风、网页声音、音频文件切换）线上可用。
+      </div>
+    </section>
+
+    <!-- 搜索与 AI -->
+    <section class="doc-block" data-level="2" id="seo">
+      <h2>搜索与 AI</h2>
+      <ul>
+        <li><a href="robots.txt">robots.txt</a>：允许搜索引擎与 GPTBot、ClaudeBot、PerplexityBot、Google-Extended 等 AI 抓取。</li>
+        <li><a href="sitemap.xml">sitemap.xml</a>：提交给搜索引擎的页面索引。</li>
+        <li><a href="llms.txt">llms.txt</a>：面向 AI 的项目摘要、文件清单与 API 速查。</li>
+        <li><a href="humans.txt">humans.txt</a>：作者与项目信息。</li>
+        <li><a href="docs.html">接入文档</a>：支持中文 / 英文关键字本地搜索，<kbd>/</kbd> 聚焦搜索框。</li>
+      </ul>
+    </section>
+
+    <!-- 本地预览 -->
+    <section class="doc-block" data-level="2" id="local">
+      <h2>本地预览</h2>
+      <p>在仓库根目录运行（无第三方依赖，无需 <code>npm install</code>）：</p>
+      <pre><code>npm start
+# 主页      http://localhost:4322/site/
+# 文档      http://localhost:4322/site/docs.html
+# 站点地图  http://localhost:4322/site/sitemap.html
+# 编辑器    http://localhost:4322/
+# 示例      http://localhost:4322/examples/embed.html
+#           http://localhost:4322/examples/sdk-demo.html
+#           http://localhost:4322/examples/float-demo.html</code></pre>
+      <div class="note">
+        麦克风与网页声音需要安全上下文：本地使用 <code>localhost</code>，线上使用 HTTPS。
+      </div>
+    </section>
+
+    <!-- 部署 -->
+    <section class="doc-block" data-level="2" id="deploy">
+      <h2>部署说明</h2>
+      <ul>
+        <li>GitHub Pages 由 <code>.github/workflows/pages.yml</code> 自动构建，push <code>main</code> 或手动触发。</li>
+        <li>发布内容：<code>site/</code>、<code>sdk/</code>、<code>examples/</code>、编辑器 <code>index.html</code>、<code>README.md</code>、<code>LICENSE</code>、<code>NOTICE</code>。</li>
+        <li>仓库：<a href="https://github.com/flameleo11/CeyaraWave" target="_blank" rel="noopener">GitHub</a> · <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>。</li>
+        <li>本地文档：仓库 <code>doc/站点地图.md</code> 与 <code>doc/开发设计说明.md</code>。</li>
+      </ul>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" /> CeyaraWave</a>
+      <p>语音、音乐波形可视化调试工具与 WaveSDK。调出心仪的波形，配置可存、离线可用。</p>
+    </div>
+    <nav class="footer-links" aria-label="页脚导航">
+      <a href="index.html">主页</a>
+      <a href="docs.html">接入文档</a>
+      <a href="sitemap.html">站点地图</a>
+      <a href="../sdk/wave-sdk.js">SDK</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="../LICENSE">Apache-2.0</a>
+      <a href="mailto:flameleo11@163.com">商业合作</a>
+      <a href="https://github.com/flameleo11/CeyaraWave" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>
+    </nav>
+    <div class="footer-meta">
+      <div>作者 <b>flameleo11</b></div>
+      <div>合作 <b>flameleo11@163.com</b></div>
+      <div>更新于 <b>2026-12</b></div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/docs.js"></script>
+</body>
+</html>

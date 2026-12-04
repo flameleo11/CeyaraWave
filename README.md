@@ -129,6 +129,7 @@ CeyaraWave/                    # 仓库根目录（本地目录 tools/wave-edito
 
 - 站点主页：<https://flameleo11.github.io/CeyaraWave/site/>
 - 接入文档：<https://flameleo11.github.io/CeyaraWave/site/docs.html>
+- 站点地图：<https://flameleo11.github.io/CeyaraWave/site/sitemap.html>
 - 文档支持本地搜索：输入中文或英文关键字即可筛选章节，<kbd>/</kbd> 聚焦搜索框。
 
 ## 作者与许可
