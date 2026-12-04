@@ -739,6 +739,8 @@
     var triggers = document.querySelectorAll(".hero h1 .secret");
     if (!brand || !triggers.length) return;
 
+    document.body.classList.add("brand-secret-on");
+
     function flip() {
       brand.classList.add("flipped");
     }
@@ -762,13 +764,16 @@
      启动
      ------------------------------------------------------------------------ */
 
+  // 品牌小字 3D 彩蛋开关：暂时关闭，效果代码保留，后续改成 true 即可恢复
+  var BRAND_SECRET_ENABLED = false;
+
   function boot() {
     initTheme();
     initDocSearch();
     initTocSpy();
     initHeroWave();
     initPreview();
-    initBrandSecret();
+    if (BRAND_SECRET_ENABLED) initBrandSecret();
   }
 
   if (document.readyState === "loading") {

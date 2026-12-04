@@ -244,12 +244,12 @@ kbd {
   transform: rotateX(90deg);
 }
 
-/* 标题里的隐藏触发词 */
+/* 标题里的隐藏触发词（开关在 docs.js 的 BRAND_SECRET_ENABLED） */
 .hero h1 .secret {
   transition: color 0.25s ease, text-shadow 0.25s ease;
 }
 
-.hero h1 .secret:hover {
+body.brand-secret-on .hero h1 .secret:hover {
   color: #f9a8d4;
   text-shadow: 0 0 16px rgba(249, 168, 212, 0.6);
 }
