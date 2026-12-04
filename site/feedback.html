@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<script>
+  (function () {
+    try {
+      if (localStorage.getItem("ww-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (err) { /* 忽略 */ }
+  })();
+</script>
+<title>意见反馈 · CeyaraWave</title>
+<meta name="description" content="向 CeyaraWave 作者反馈问题、功能建议或合作意向：填写内容后通过邮件发送到 flameleo11@163.com。">
+<meta name="keywords" content="CeyaraWave 反馈, 意见反馈, 波形编辑器, WaveSDK, 技术支持">
+<meta name="author" content="flameleo11">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#070b14">
+<link rel="canonical" href="https://flameleo11.github.io/CeyaraWave/site/feedback.html">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CeyaraWave">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="意见反馈 · CeyaraWave">
+<meta property="og:description" content="问题反馈、功能建议、合作咨询，直接写给作者。">
+<meta property="og:url" content="https://flameleo11.github.io/CeyaraWave/site/feedback.html">
+
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .fb-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+  }
+  .fb-kicker {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .fb-wrap h1 {
+    margin: 0 0 12px;
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -0.01em;
+  }
+  .fb-lead {
+    margin: 0 0 28px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.85;
+  }
+  .fb-lead a { color: var(--accent); }
+  .fb-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(10, 18, 32, 0.55);
+    box-shadow: var(--shadow);
+  }
+  html[data-theme="light"] .fb-form {
+    background: rgba(255, 255, 255, 0.78);
+  }
+  .fb-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .fb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .fb-field input,
+  .fb-field select,
+  .fb-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  html[data-theme="light"] .fb-field input,
+  html[data-theme="light"] .fb-field select,
+  html[data-theme="light"] .fb-field textarea {
+    background: #ffffff;
+  }
+  .fb-field input:focus,
+  .fb-field select:focus,
+  .fb-field textarea:focus {
+    outline: none;
+    border-color: rgba(56, 189, 248, 0.65);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  }
+  .fb-field textarea {
+    min-height: 150px;
+    line-height: 1.7;
+    resize: vertical;
+  }
+  .fb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 2px;
+  }
+  .fb-submit {
+    padding: 10px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+    color: #04121f;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fb-submit:hover { filter: brightness(1.06); }
+  .fb-ghost {
+    padding: 10px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .fb-ghost:hover {
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+  .fb-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .fb-hint.ok { color: var(--accent); }
+  @media (max-width: 640px) {
+    .fb-grid { grid-template-columns: 1fr; }
+    .fb-form { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="doc-topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="assets/logo.svg" alt="" />
+      <span class="brand-text">
+        CeyaraWave
+        <small>意见反馈</small>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="导航">
+      <a href="index.html">主页</a>
+      <a href="docs.html">文档</a>
+      <a href="sitemap.html">站点地图</a>
+      <a href="../index.html">编辑器</a>
+    </nav>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换深色 / 浅色主题" title="切换深色 / 浅色">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+  </div>
+</header>
+
+<main class="fb-wrap">
+  <span class="fb-kicker">Feedback</span>
+  <h1>意见反馈</h1>
+  <p class="fb-lead">
+    遇到问题、想提功能建议，或有定制开发 / 商业合作意向，都可以在这里直接写给作者。
+    点击发送后会打开你的邮件客户端，收件人是
+    <a href="mailto:flameleo11@163.com">flameleo11@163.com</a>。
+  </p>
+
+  <form class="fb-form" id="feedbackForm">
+    <div class="fb-grid">
+      <label class="fb-field">
+        <span>反馈类型</span>
+        <select id="fbType">
+          <option value="问题反馈">问题反馈</option>
+          <option value="功能建议">功能建议</option>
+          <option value="合作咨询">合作咨询</option>
+          <option value="其他">其他</option>
+        </select>
+      </label>
+      <label class="fb-field">
+        <span>称呼（可选）</span>
+        <input id="fbName" type="text" maxlength="40" placeholder="怎么称呼你" />
+      </label>
+    </div>
+
+    <label class="fb-field">
+      <span>回信邮箱（可选）</span>
+      <input id="fbEmail" type="email" maxlength="120" placeholder="方便回信时填写" />
+    </label>
+
+    <label class="fb-field">
+      <span>反馈内容</span>
+      <textarea id="fbMessage" rows="7" required placeholder="描述遇到的问题、复现步骤，或你希望增加的功能…"></textarea>
+    </label>
+
+    <div class="fb-actions">
+      <button type="submit" class="fb-submit">用邮件发送反馈</button>
+      <button type="button" class="fb-ghost" id="fbCopy">复制邮箱</button>
+    </div>
+
+    <p class="fb-hint" id="fbStatus">
+      发送时会自动带上反馈类型和当前页面地址，方便定位问题；如果本机没有配置邮件客户端，可以复制邮箱后手动发送。
+    </p>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand-col">
+        <a class="brand footer-brand" href="index.html">
+          <img class="brand-logo" src="assets/logo.svg" alt="" /> CeyaraWave
+        </a>
+        <p class="footer-desc">语音、音乐波形可视化调试工具与 WaveSDK。调出心仪的波形，配置可存、离线可用。</p>
+        <div class="footer-actions">
+          <a class="footer-coop" href="mailto:flameleo11@163.com">商业合作</a>
+          <a class="footer-coop" href="feedback.html">意见反馈</a>
+        </div>
+      </div>
+
+      <div class="footer-nav-cols">
+        <div class="footer-col">
+          <span class="footer-group-title">站点信息</span>
+          <a href="index.html">主页</a>
+          <a href="docs.html">接入文档</a>
+          <a href="sitemap.html">站点地图</a>
+          <a href="../index.html">编辑器</a>
+        </div>
+        <div class="footer-col">
+          <span class="footer-group-title">资源</span>
+          <a href="../sdk/wave-sdk.js">SDK</a>
+          <a href="index.html#download">示例</a>
+          <a href="llms.txt">llms.txt</a>
+          <a href="https://github.com/flameleo11/CeyaraWave" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://gitee.com/flameleo11/wave-editor" target="_blank" rel="noopener">Gitee</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-license">根据 <a href="../LICENSE">Apache-2.0</a> 许可证发布。</p>
+      <p class="footer-copy">Copyright © 2026 CeyaraWave · 作者 flameleo11 · 更新于 2026-12<span class="footer-version">v1.0.0</span></p>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/docs.js"></script>
+<script>
+  (function () {
+    var AUTHOR_EMAIL = "flameleo11@163.com";
+    var form = document.getElementById("feedbackForm");
+    var typeEl = document.getElementById("fbType");
+    var nameEl = document.getElementById("fbName");
+    var emailEl = document.getElementById("fbEmail");
+    var msgEl = document.getElementById("fbMessage");
+    var statusEl = document.getElementById("fbStatus");
+    var copyBtn = document.getElementById("fbCopy");
+
+    function setStatus(text, ok) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("ok", Boolean(ok));
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var message = msgEl.value.trim();
+      if (!message) {
+        msgEl.focus();
+        setStatus("请先填写反馈内容。", false);
+        return;
+      }
+
+      var subject = "[CeyaraWave 反馈] " + typeEl.value;
+      var lines = [
+        "反馈类型：" + typeEl.value,
+        "称呼：" + (nameEl.value.trim() || "未填写"),
+        "回信邮箱：" + (emailEl.value.trim() || "未填写"),
+        "",
+        message,
+        "",
+        "---",
+        "页面：" + location.href
+      ];
+      var href = "mailto:" + AUTHOR_EMAIL +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(lines.join("\n"));
+
+      window.location.href = href;
+      setStatus("已调用邮件客户端，请在邮件中确认发送。", true);
+    });
+
+    copyBtn.addEventListener("click", function () {
+      function done() {
+        setStatus("邮箱已复制：" + AUTHOR_EMAIL, true);
+      }
+      function fallback() {
+        var input = document.createElement("input");
+        input.value = AUTHOR_EMAIL;
+        document.body.appendChild(input);
+        input.select();
+        try { document.execCommand("copy"); } catch (err) { /* 忽略 */ }
+        document.body.removeChild(input);
+        done();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(AUTHOR_EMAIL).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  })();
+</script>
+</body>
+</html>

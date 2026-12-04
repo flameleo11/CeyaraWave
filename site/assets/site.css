@@ -896,6 +896,12 @@ kbd {
   line-height: 1.75;
 }
 
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .footer-coop {
   display: inline-block;
   padding: 6px 18px;
